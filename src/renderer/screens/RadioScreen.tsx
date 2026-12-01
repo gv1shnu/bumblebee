@@ -51,7 +51,7 @@ function BumblebeeFace({ level, speaking }: { level: number; speaking: boolean }
   )
 }
 
-export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: CorpusStats }) {
+export function RadioScreen({ sources, stats }: { sources: Source[]; stats?: CorpusStats }) {
   const engine = useMemo(() => new RadioEngine(), [])
   const [input, setInput] = useState('')
   const [submitted, setSubmitted] = useState('')

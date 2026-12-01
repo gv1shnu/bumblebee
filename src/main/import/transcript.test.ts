@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candidates, cleanPhrase, cleanSubtitles, flattenWhisper, parseCues, subtitleCandidates } from './ingest'
+import { candidates, cleanPhrase, cleanSubtitles, flattenWhisper, parseCues, subtitleCandidates } from './transcript'
 describe('whisper timings', () => {
   it('reads millisecond offsets as seconds and never yields end<start', () => {
     const words = flattenWhisper({
