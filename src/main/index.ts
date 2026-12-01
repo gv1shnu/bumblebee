@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import { IPC } from '../shared/ipc'
 import type { Utterance } from '../shared/types'
 import { CorpusDb, phrasesNeedingEmbeddings, storeEmbeddings } from './db'
-import { warmChat, warmEmbed, embedBatch, ensureServer, pullModel, stopServer } from './ollama'
-import { defaultChatModel } from './models'
+import { calibrateChat, warmChat, warmEmbed, embedBatch, ensureServer, installedModels, pullModel, stopServer } from './ollama'
+import { defaultChatModel, getCalibration, loadCalibration } from './models'
 import { Ingestor } from './ingest'
 import { generateReply, replyContext } from './reply'
 import { detect, ensureFx, pullWhisper } from './setup'
@@ -37,8 +37,11 @@ async function createWindow(){mainWindow=new BrowserWindow({width:1180,height:76
 async function warmAndBackfill(){try{
   if(!await ensureServer())return
   const s=corpus.settings()
-  if(s.replyMode!=='local')await warmChat(s.chatModel||defaultChatModel(),Number(s.keepAlive)||5,replyContext(s.contextLength))
+  const chat=s.chatModel||defaultChatModel()
+  if(s.replyMode!=='local')await warmChat(chat,Number(s.keepAlive)||5,replyContext(s.contextLength))
+  // Installs from before the speed check have no measurement yet: take one once, in the background.
+  if(s.replyMode!=='local'&&!getCalibration().measuredAt&&(await installedModels()).includes(chat))await calibrateChat(app.getPath('userData'),chat,replyContext(s.contextLength))
   await warmEmbed()
   for(;;){const need=phrasesNeedingEmbeddings(corpus.db,64);if(!need.length)break;const vecs=await embedBatch(need);const entries=need.flatMap((k,i)=>vecs[i]?[{phraseKey:k,vec:vecs[i]!}]:[]);if(!entries.length)break;storeEmbeddings(corpus.db,entries)}
 }catch(e){console.warn('warm/backfill failed',e)}}
-app.whenReady().then(async()=>{if(process.platform==='darwin'){const icon=join(app.getAppPath(),'build','icon.png');if(existsSync(icon))app.dock?.setIcon(icon)}const userData=app.getPath('userData');corpus=new CorpusDb(join(userData,'corpus.db'));ingestor=new Ingestor(corpus.db,userData,p=>sender(IPC.ingestProgress,p));register(userData);await ensureFx(userData);warmAndBackfill();await createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)void createWindow()})});app.on('will-quit',stopServer);app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()})
+app.whenReady().then(async()=>{if(process.platform==='darwin'){const icon=join(app.getAppPath(),'build','icon.png');if(existsSync(icon))app.dock?.setIcon(icon)}const userData=app.getPath('userData');loadCalibration(userData);corpus=new CorpusDb(join(userData,'corpus.db'));ingestor=new Ingestor(corpus.db,userData,p=>sender(IPC.ingestProgress,p));register(userData);await ensureFx(userData);warmAndBackfill();await createWindow();app.on('activate',()=>{if(BrowserWindow.getAllWindows().length===0)void createWindow()})});app.on('will-quit',stopServer);app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()})

@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs'
-import { mkdir, readdir, rename, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, stat, statfs } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { get } from 'node:https'
@@ -18,8 +18,12 @@ export async function detect(userData: string): Promise<MachineInfo> {
   for (const dir of [join(homedir(),'.cache/whisper'),join(userData,'models')]) try { for(const f of await readdir(dir)) if(/^ggml-.*\.bin$/.test(f)) whisperModels.push(f.replace(/^ggml-|\.bin$/g,'')) } catch {}
   const recommendedWhisper=recommendWhisper(ramGB)
   const recommendedContext=replyContext()
-  const chat=recommendChat(ramGB,chip,recommendedContext)
+  const chat=recommendChat(ramGB,chip,recommendedContext,{freeDiskGB:await freeDiskGB(homedir()),installed:ollamaModels})
   return {chip:chip||process.arch,ramGB,cores:Number(cores)||1,hasFfmpeg:!!ffmpeg,hasWhisper:!!whisper,hasOllama:!!ollama,ollamaModels,whisperModels,recommendedWhisper,recommendedChat:chat.tag,recommendedChatSizeGB:chat.sizeGB,embedModel:EMBED_MODEL,recommendedContext}
+}
+// Free space on the volume that holds the user's home (where ~/.ollama keeps models). Undefined if unknown.
+export async function freeDiskGB(path: string): Promise<number|undefined> {
+  try { const s=await statfs(path); return s.bavail*s.bsize/1073741824 } catch { return undefined }
 }
 export async function pullWhisper(userData:string,model:string,onProgress:(pct:number)=>void): Promise<void> {
   if(!/^[a-z0-9.-]+$/i.test(model)) throw new Error('Invalid model name')
