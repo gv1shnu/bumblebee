@@ -16,14 +16,36 @@ export async function ensureSpeechHelper(): Promise<string | null> {
 // timeout, bad output) it resolves to an empty list so ingest keeps whatever whisper found.
 export function speechTranscribe(bin: string, wav: string, lang?: string, timeoutMs = 120000): Promise<SpeechWord[]> {
   return new Promise(resolve => {
-    const proc = spawn(bin, lang ? [wav, lang] : [wav]); let out = ''; let err = ''
-    const timer = setTimeout(() => { try { proc.kill('SIGKILL') } catch { /* already gone */ } resolve([]) }, timeoutMs)
-    proc.stdout.on('data', d => { out += d }); proc.stderr.on('data', d => { err += d })
-    proc.on('error', () => { clearTimeout(timer); resolve([]) })
+    const proc = spawn(bin, lang ? [wav, lang] : [wav])
+    let out = ''
+    let err = ''
+    const timer = setTimeout(() => {
+      try {
+        proc.kill('SIGKILL')
+      } catch {
+        /* already gone */
+      }
+      resolve([])
+    }, timeoutMs)
+    proc.stdout.on('data', d => {
+      out += d
+    })
+    proc.stderr.on('data', d => {
+      err += d
+    })
+    proc.on('error', () => {
+      clearTimeout(timer)
+      resolve([])
+    })
     proc.on('close', () => {
       clearTimeout(timer)
-      try { const j = JSON.parse(out); resolve(Array.isArray(j.words) ? j.words : []) }
-      catch { if (err.trim()) console.warn('speech:', err.trim()); resolve([]) }
+      try {
+        const j = JSON.parse(out)
+        resolve(Array.isArray(j.words) ? j.words : [])
+      } catch {
+        if (err.trim()) console.warn('speech:', err.trim())
+        resolve([])
+      }
     })
   })
 }

@@ -8,7 +8,11 @@ exports.default = async function adhocSign(context) {
   if (context.electronPlatformName !== 'darwin') return
   const app = join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
   let info = ''
-  try { info = execFileSync('codesign', ['-dv', app], { stdio: ['ignore', 'pipe', 'pipe'] }).toString() } catch (e) { info = String(e.stderr ?? '') }
+  try {
+    info = execFileSync('codesign', ['-dv', app], { stdio: ['ignore', 'pipe', 'pipe'] }).toString()
+  } catch (e) {
+    info = String(e.stderr ?? '')
+  }
   if (/Authority=Developer ID/.test(info)) return
   execFileSync('codesign', ['--force', '--deep', '--sign', '-', app], { stdio: 'inherit' })
   execFileSync('codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' })

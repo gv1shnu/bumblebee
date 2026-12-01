@@ -3,11 +3,17 @@
 // about tomorrow?" makes sense, and lets retrieval steer away from phrases just used.
 import type { Turn } from './prompt'
 
-export interface MemoryTurn extends Turn { phraseKeys: string[]; at: number }
+export interface MemoryTurn extends Turn {
+  phraseKeys: string[]
+  at: number
+}
 
 export class Conversation {
   private turns: MemoryTurn[] = []
-  constructor(private readonly keep = 4, private readonly idleMs = 30 * 60_000) {}
+  constructor(
+    private readonly keep = 4,
+    private readonly idleMs = 30 * 60_000
+  ) {}
 
   // The remembered exchanges, oldest first. A long pause starts a new conversation.
   history(now = Date.now()): MemoryTurn[] {
@@ -24,10 +30,18 @@ export class Conversation {
 
   // Phrases used in the last n replies.
   recentPhraseKeys(n = 3, now = Date.now()): Set<string> {
-    return new Set(this.history(now).slice(-n).flatMap(t => t.phraseKeys))
+    return new Set(
+      this.history(now)
+        .slice(-n)
+        .flatMap(t => t.phraseKeys)
+    )
   }
 
-  previousInput(now = Date.now()): string | undefined { return this.history(now).at(-1)?.input }
+  previousInput(now = Date.now()): string | undefined {
+    return this.history(now).at(-1)?.input
+  }
 
-  reset(): void { this.turns = [] }
+  reset(): void {
+    this.turns = []
+  }
 }

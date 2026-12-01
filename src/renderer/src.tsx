@@ -6,4 +6,8 @@ import '@fontsource/jetbrains-mono/600.css'
 import '@fontsource/barlow-condensed/600.css'
 import './style.css'
 import './device-overrides.css'
-createRoot(document.getElementById('root')!).render(<StrictMode><App/></StrictMode>)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+)
