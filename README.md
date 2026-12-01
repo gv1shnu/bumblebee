@@ -72,6 +72,7 @@ npm install
 npm run dev      # develop against a live Electron window
 npm run build    # type-check and bundle main, preload, renderer
 npm test         # unit tests
+npm run format   # format the code (Prettier); format:check only checks
 npm run vendor   # build the bundled tools into vendor/ (cached; first run takes a few minutes)
 npm run dist     # vendor + build, then package an arm64 .pkg installer
 ```
@@ -86,6 +87,12 @@ local model, and reports how often the model answered, reply times and what it s
 (`-- --model <tag>`, `--cap <n>`, `--fast`, `--out results.json`). Run it before and after
 changing the prompt or the model.
 
+Native modules: `better-sqlite3` has to be built for whichever runtime loads it. If
+`npm run dev` reports a `NODE_MODULE_VERSION` mismatch, run `npx electron-builder install-app-deps`;
+before `npm run eval` (plain Node), run `npm rebuild better-sqlite3`. If Electron itself is
+missing (`node_modules/electron/path.txt` not found), run `node node_modules/electron/install.js`.
+Node 22 LTS is the safest version to develop with.
+
 First launch opens **Setup**: it shows your Mac, the installed models, and lets you point the
 receiver at a folder of media. Once a clip or two exists, the **Radio** screen is where you
 talk to it.
@@ -93,7 +100,7 @@ talk to it.
 ## How it works
 
 Two loops and one boundary. The renderer never touches Node — everything crosses a single
-typed IPC bridge (`src/shared/ipc.ts`).
+typed IPC bridge (`src/shared/ipc.ts`, handled in `src/main/ipc.ts`).
 
 **Ingest** turns your video and audio files into a corpus of short clips. It pulls out the
 dialogue (the centre channel on 5.1, a downmix otherwise), then gets the text: if a file
@@ -143,6 +150,49 @@ recordings are deleted after 30 days (2 GB cap by default).
 The chat and embedding models are warmed into memory at startup so the first reply isn't
 slowed by a cold load. The corpus lives in SQLite at `app.getPath('userData')`, with clip
 audio on disk beside it.
+
+## Project layout
+
+```
+src/
+  main/                  Electron main process (Node)
+    index.ts             startup: opens the library, starts background work, opens the window
+    ipc.ts               every request the renderer can make, grouped by feature
+    window.ts, tray.ts   the window; the menu bar item and the ⌥Space talk shortcut
+    install.ts           run by the .pkg installer to download this Mac's models
+    process.ts           finding and running the bundled tools (ffmpeg, whisper-cli, …)
+    library/db.ts        the SQLite corpus: sources, clips, tags, embeddings, settings, history
+    import/              "Tune the library"
+      ingest.ts          the pipeline, one named step per stage
+      transcript.ts      whisper JSON and subtitles → phrase candidates
+      separate.ts        background-music removal (vocal model, ONNX)
+      stft.ts            the FFT/STFT maths separate.ts needs
+      tone.ts            delivery tags (loudness, pitch, rate)
+      speech.ts          the macOS Speech second-pass transcriber
+    reply/               answering a message
+      reply.ts           gather and rank candidate phrases, call the model
+      prompt.ts          the prompt, output schema and parsing (pure, tested)
+      conversation.ts    short-term memory for follow-ups
+      voice.ts           push-to-talk transcription
+    models/              choosing, downloading and running models
+      recommend.ts       which reply/speech model suits this Mac, and the speed calibration
+      ollama.ts          talking to Ollama
+      setup.ts           machine detection and downloads for the Setup screen
+    radio/radio.ts       radio as a fallback vocabulary
+  preload/index.ts       exposes the IPC bridge to the renderer as window.bridge
+  shared/                types and the IPC channel list, used by both sides
+  renderer/              the UI (React)
+    App.tsx              shell and navigation
+    screens/             RadioScreen (talk to it), Setup, Library, RadioSettings
+    audio/               playback engine, text→clip matcher, mic capture, WAV/SRT export
+    styles/              base.css and the device skin (device.css)
+  cli/ingest.ts          import from the command line
+scripts/                 vendor tools, dev bundle name, reply eval
+native/                  the Swift Speech helper
+build/                   icons and the .pkg installer scripts
+```
+
+Tests sit next to the code they test (`*.test.ts`) and run with Vitest.
 
 ## License
 

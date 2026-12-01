@@ -10,7 +10,7 @@ import {
   estimateTps,
   recommendChat,
   setCalibration
-} from './models'
+} from './recommend'
 
 const pick = (ramGB: number, chip: string, ctx = 4096) => recommendChat(ramGB, chip, ctx).tag
 const model = (tag: string) => CHAT_MODELS.find(m => m.tag === tag)!

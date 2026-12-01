@@ -6,7 +6,7 @@ import { IPC } from '../shared/ipc'
 import { Ingestor } from './import/ingest'
 import { registerIpc } from './ipc'
 import { CorpusDb, phrasesNeedingEmbeddings, storeEmbeddings } from './library/db'
-import { defaultChatModel, getCalibration, loadCalibration } from './models/models'
+import { defaultChatModel, getCalibration, loadCalibration } from './models/recommend'
 import {
   calibrateChat,
   embedBatch,

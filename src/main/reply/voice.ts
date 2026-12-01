@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { machine, recommendWhisper } from '../models/models'
+import { machine, recommendWhisper } from '../models/recommend'
 import { run, tool } from '../process'
 import { ensureSpeechHelper, speechTranscribe } from '../import/speech'
 

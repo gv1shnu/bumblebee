@@ -13,7 +13,7 @@ import {
   machine,
   recommendChat,
   recommendWhisper
-} from './models/models'
+} from './models/recommend'
 import { calibrateChat, deleteModel, ensureServer, installedModels, pullModel, stopServer } from './models/ollama'
 import { freeDiskGB, pullVocalModel, pullWhisper } from './models/setup'
 import { hasVocalModel } from './import/separate'
