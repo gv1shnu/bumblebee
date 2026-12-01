@@ -8,6 +8,7 @@ export interface Bridge {
   settings: { get(): Promise<Settings>; set(patch: Partial<Settings>): Promise<Settings>; pickExportFolder(): Promise<string|null> }
   setup: { detect(): Promise<MachineInfo>; pullWhisper(model: string): Promise<void>; pullOllama(model: string): Promise<void>; onPullProgress(cb: (p: {name:string;pct:number}) => void): () => void }
   review: { next(filter?: {untaggedOnly?:boolean;sourceId?:SourceId}): Promise<Clip|null>; tag(id: ClipId, tags: string[]): Promise<void>; reject(id: ClipId): Promise<void> }
+  voice: { permission(): Promise<boolean>; transcribe(wav: ArrayBuffer): Promise<string>; onToggle(cb: () => void): () => void }
   exportAudio: { write(bytes: ArrayBuffer, ext: string, slug: string, srt?: string): Promise<string> }
 }
 
@@ -16,5 +17,6 @@ export const IPC = {
   generate:'reply:generate',conversationReset:'reply:newConversation',pickFolder:'ingest:pickFolder',startIngest:'ingest:start',cancelIngest:'ingest:cancel',ingestProgress:'ingest:progress',
   historyList:'history:list',historySave:'history:save',historyRemove:'history:remove',historyClear:'history:clear',
   settingsGet:'settings:get',settingsSet:'settings:set',pickExport:'settings:pickExport',detect:'setup:detect',pullWhisper:'setup:pullWhisper',pullOllama:'setup:pullOllama',pullProgress:'setup:pullProgress',
-  reviewNext:'review:next',reviewTag:'review:tag',reviewReject:'review:reject',exportWrite:'export:write'
+  reviewNext:'review:next',reviewTag:'review:tag',reviewReject:'review:reject',exportWrite:'export:write',
+  voicePermission:'voice:permission',voiceTranscribe:'voice:transcribe',voiceToggle:'voice:toggle'
 } as const

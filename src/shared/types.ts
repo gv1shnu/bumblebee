@@ -23,5 +23,6 @@ export interface Settings {
   historyRetention: 'all'|'500'|'100'; whisperModel: string; chatModel: string; replyMode: 'llm'|'local'
   contextLength: number; keepAlive: number; persona: boolean; maxFragments: number
   replySpeed: 'balanced'|'fast'; phraseCap: number; rememberConversation: boolean
+  talkShortcut: boolean
 }
 export interface ReplyResult { reply: string; fragments: ClipId[]; seed: number; model: string }

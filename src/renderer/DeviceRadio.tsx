@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState, type CSSProperties } f
 import type { CorpusStats, Segment, Source } from '../shared/types'
 import { mulberry32, RadioEngine } from './audio'
 import { matchText } from './matcher'
+import { MicRecorder } from './mic'
 
 const frequencyFor = (id: string): number => {
   let hash = 2166136261
@@ -121,9 +122,40 @@ export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: Cor
   // scheduled it (before the 150 ms lead-in), so nothing was ever heard.
   useEffect(() => () => { void engine.stop() }, [engine])
 
-  const transmit = async (event: FormEvent) => {
-    event.preventDefault()
-    const message = input.trim()
+  const transmit = async (event: FormEvent) => { event.preventDefault(); await send(input.trim()) }
+
+  // Push-to-talk: hold Space (outside the text box) or the mic button, or press ⌥Space anywhere
+  // to start and again to send. What was heard is sent like a typed message.
+  const mic = useMemo(() => new MicRecorder(), [])
+  const [listening, setListening] = useState<'off' | 'recording' | 'transcribing'>('off')
+  const listenRef = useRef(listening); listenRef.current = listening
+  const phaseRef = useRef(phase); phaseRef.current = phase
+  const startTalk = async () => {
+    if (listenRef.current !== 'off' || phaseRef.current !== 'idle') return
+    if (!await window.bridge.voice.permission()) { setSubmitted('microphone access is off · System Settings › Privacy › Microphone'); return }
+    try { await mic.start(); setListening('recording') } catch (error) { console.warn('mic failed', error); setListening('off') }
+  }
+  const stopTalk = async () => {
+    if (listenRef.current !== 'recording') return
+    setListening('transcribing')
+    try {
+      const wav = await mic.stop()
+      const heard = wav ? await window.bridge.voice.transcribe(wav) : ''
+      setListening('off')
+      if (heard) await send(heard); else setSubmitted('didn\'t catch that')
+    } catch (error) { console.warn('transcribe failed', error); setListening('off') }
+  }
+  const talkKeys = useRef({ start: startTalk, stop: stopTalk }); talkKeys.current = { start: startTalk, stop: stopTalk }
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+    const down = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat && !e.altKey && !typing(e)) { e.preventDefault(); void talkKeys.current.start() } }
+    const up = (e: KeyboardEvent) => { if (e.code === 'Space' && !typing(e)) { e.preventDefault(); void talkKeys.current.stop() } }
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up)
+    const off = window.bridge.voice.onToggle(() => { if (listenRef.current === 'recording') void talkKeys.current.stop(); else { (document.activeElement as HTMLElement | null)?.blur(); void talkKeys.current.start() } })
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); off(); void mic.stop() }
+  }, [mic])
+
+  const send = async (message: string) => {
     if (!message || phase !== 'idle') return
     setSubmitted(message)
     setInput('')
@@ -246,7 +278,8 @@ export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: Cor
     <form className="control-bar" onSubmit={transmit}>
       <div className="meter" aria-label={`Signal ${lit} of 8`}><div>{Array.from({ length: 8 }, (_, i) => <i key={i} className={i < lit ? 'lit' : i === 7 && lit === 8 ? 'clip' : ''} />)}</div><b>SIG</b></div>
       <label className="mode-switch"><input type="checkbox" checked={freeSpeak} onChange={event => setFreeSpeak(event.target.checked)} /><span /><b>{freeSpeak ? 'FREE' : 'REPLY'}</b></label>
-      <label className="command" style={{ '--chars': Math.min(48, input.length) } as CSSProperties}><b>&gt;</b><input value={input} onChange={event => setInput(event.target.value)} disabled={phase !== 'idle'} placeholder={phase === 'thinking' ? 'scanning band…' : phase === 'playing' ? 'transmitting…' : 'type a message'} /><i /></label>
+      <label className="command" style={{ '--chars': Math.min(48, input.length) } as CSSProperties}><b>&gt;</b><input value={input} onChange={event => setInput(event.target.value)} disabled={phase !== 'idle'} placeholder={listening === 'recording' ? 'listening… release to send' : listening === 'transcribing' ? 'hearing you…' : phase === 'thinking' ? 'scanning band…' : phase === 'playing' ? 'transmitting…' : 'type, or hold space to talk'} /><i /></label>
+      <button type="button" className={`talk ${listening}`} aria-label="Hold to talk" title="Hold to talk (Space, or ⌥Space from anywhere)" disabled={phase !== 'idle' || listening === 'transcribing'} onPointerDown={() => void startTalk()} onPointerUp={() => void stopTalk()} onPointerLeave={() => void stopTalk()}>🎙</button>
       <button className="power" aria-label="Transmit" disabled={phase !== 'idle'}>⏻</button>
     </form>
   </main>

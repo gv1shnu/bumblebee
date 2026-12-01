@@ -76,7 +76,8 @@
       "category": "public.app-category.entertainment",
       "icon": "build/icon.icns",
       "extendInfo": {
-        "NSSpeechRecognitionUsageDescription": "Bumblebee uses on-device speech recognition as a second transcriber, to capture dialogue your primary transcriber misses when building your local corpus."
+        "NSSpeechRecognitionUsageDescription": "Bumblebee uses on-device speech recognition as a second transcriber, to capture dialogue your primary transcriber misses when building your local corpus, and to understand what you say to it.",
+        "NSMicrophoneUsageDescription": "Bumblebee listens while you hold the talk key, so you can speak to it instead of typing. Recordings are transcribed on this Mac and deleted straight away."
       },
       "target": [
         {
