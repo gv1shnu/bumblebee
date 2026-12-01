@@ -197,6 +197,8 @@ export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: Cor
 
   const exportBroadcast = async () => {
     if (phase !== 'idle' || !segments.length || seed == null || exporting) return
+    // Live broadcasts belong to their stations: those clips play here but are never exported.
+    if (segments.some(s => s.kind === 'clip' && s.clip.origin === 'radio')) { setExportName('live radio clips can\'t be exported'); return }
     setExporting(true)
     setExportName(undefined)
     try {

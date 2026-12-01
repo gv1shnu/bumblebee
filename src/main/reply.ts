@@ -49,10 +49,11 @@ export const readSettings = (db: Database.Database): Partial<Settings> =>
   Object.fromEntries((db.prepare('SELECT k,v FROM settings').all() as Array<{ k: string; v: string }>).map(r => [r.k, JSON.parse(r.v)])) as Partial<Settings>
 
 // Gather candidate clips by keyword and by meaning, score them, and keep the best distinct phrases.
-export async function gatherCandidates(db: Database.Database, input: string, cap: number, previousInput?: string, recent?: Set<string>): Promise<Candidate[]> {
+export async function gatherCandidates(db: Database.Database, input: string, cap: number, previousInput?: string, recent?: Set<string>, includeRadio = false): Promise<Candidate[]> {
   const byId = new Map<string, Candidate>()
   const add = (r: Row, patch: Partial<Candidate>) => {
-    const c = byId.get(r.id) ?? { id: r.id, phrase: r.phrase, phraseKey: r.phraseKey, quality: r.quality, radio: r.kind === 'radio' }
+    if (!includeRadio && (r.kind === 'radio' || r.kind === 'archive')) return
+    const c = byId.get(r.id) ?? { id: r.id, phrase: r.phrase, phraseKey: r.phraseKey, quality: r.quality, radio: r.kind === 'radio' || r.kind === 'archive' }
     byId.set(r.id, { ...c, keyword: Math.max(c.keyword ?? 0, patch.keyword ?? 0), similarity: Math.max(c.similarity ?? 0, patch.similarity ?? 0) })
   }
   const q = ftsQuery(input)
@@ -95,7 +96,7 @@ export async function generateReply(db: Database.Database, input: string, { conv
   const remember = settings.rememberConversation !== false && convo
   const history = remember ? convo.history() : []
   const cap = Math.min(300, Math.max(20, Math.round(Number(settings.phraseCap) || DEFAULT_PHRASE_CAP)))
-  const cands = await gatherCandidates(db, input, cap, history.at(-1)?.input, remember ? convo.recentPhraseKeys() : undefined)
+  const cands = await gatherCandidates(db, input, cap, history.at(-1)?.input, remember ? convo.recentPhraseKeys() : undefined, !!settings.radioEnabled)
   const finish = (picked: Candidate[], model: string): ReplyResult => {
     const reply = picked.map(c => c.phrase).join(' ') || '…'
     if (remember) convo.add({ input, reply, phraseKeys: picked.map(c => c.phraseKey) })

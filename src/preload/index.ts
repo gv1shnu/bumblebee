@@ -11,6 +11,7 @@ const bridge: Bridge = {
   setup:{detect:()=>invoke(IPC.detect),pullWhisper:m=>invoke(IPC.pullWhisper,m),pullOllama:m=>invoke(IPC.pullOllama,m),pullVocal:()=>invoke(IPC.pullVocal),onPullProgress:cb=>{const h=(_:unknown,p:Parameters<typeof cb>[0])=>cb(p);ipcRenderer.on(IPC.pullProgress,h);return()=>ipcRenderer.removeListener(IPC.pullProgress,h)}},
   review:{next:f=>invoke(IPC.reviewNext,f),tag:(id,t)=>invoke(IPC.reviewTag,id,t),reject:id=>invoke(IPC.reviewReject,id)},
   voice:{permission:()=>invoke(IPC.voicePermission),transcribe:w=>invoke(IPC.voiceTranscribe,w),onToggle:cb=>{const h=()=>cb();ipcRenderer.on(IPC.voiceToggle,h);return()=>ipcRenderer.removeListener(IPC.voiceToggle,h)}},
+  radio:{search:q=>invoke(IPC.radioSearch,q),status:()=>invoke(IPC.radioStatus),collectNow:()=>invoke(IPC.radioCollect),clear:()=>invoke(IPC.radioClear)},
   exportAudio:{write:(b,e,s,r)=>invoke(IPC.exportWrite,b,e,s,r)}
 }
 contextBridge.exposeInMainWorld('bridge',bridge)
