@@ -170,3 +170,10 @@ progress { accent-color: var(--rally); }
 .credits { flex: 0 0 auto; }
 
 @media (prefers-reduced-motion: reduce) { .bumble-face .eyes { animation: none; } .bumble-face .bar { transition: none; } }
+
+.talk { border: 0; background: transparent; font-size: 17px; padding: 0; filter: grayscale(1); opacity: .7; border-radius: 50%; }
+.talk:not(:disabled):hover { opacity: 1; }
+.talk.recording { filter: none; opacity: 1; box-shadow: 0 0 0 2px var(--signal); animation: talk-pulse 1s ease-in-out infinite; }
+.talk.transcribing { opacity: .4; }
+@keyframes talk-pulse { 50% { box-shadow: 0 0 0 5px rgba(229,72,77,.25); } }
+@media (prefers-reduced-motion: reduce) { .talk.recording { animation: none; } }

@@ -6,7 +6,10 @@ import type { Clip, CorpusStats, Settings, Source, Utterance } from '../shared/t
 export const DEFAULT_SETTINGS: Settings = {
   mediaFolders: [], saveTranscripts: true, autoSaveAudio: false, exportFolder: '', exportFormat: 'wav',
   exportSrt: true, filenamePattern: '{date}_{time}_{slug}', historyRetention: 'all', whisperModel: '', chatModel: '', replyMode: 'llm',
-  contextLength: 0, keepAlive: 5, persona: true, maxFragments: 6
+  contextLength: 0, keepAlive: 30, persona: true, maxFragments: 6,
+  replySpeed: 'balanced', phraseCap: 100, rememberConversation: true,
+  talkShortcut: true, cleanDialogue: true,
+  radioEnabled: false, radioArchive: true, radioStations: [], radioDailyMinutes: 60, radioMaxGB: 2
 }
 
 export class CorpusDb {
@@ -69,8 +72,9 @@ export class CorpusDb {
   sources(): Source[] { return this.db.prepare('SELECT id,label,title,era,kind FROM sources ORDER BY title').all() as Source[] }
   lookup(keys: string[]): Record<string, Clip[]> {
     if (!keys.length) return {}
-    const rows = this.db.prepare(`SELECT id,phrase,dur,sourceId,quality,phones,phraseKey FROM clips WHERE rejected=0 AND phraseKey IN (${keys.map(()=>'?').join(',')}) ORDER BY quality DESC`).all(...keys) as Array<Clip & {phraseKey:string}>
-    return keys.reduce<Record<string,Clip[]>>((out,k) => (out[k]=rows.filter(r=>r.phraseKey===k).slice(0,3).map(({phraseKey:_,...clip})=>clip),out),{})
+    // The user's own library first; radio only when nothing else has the phrase.
+    const rows = this.db.prepare(`SELECT c.id,c.phrase,c.dur,c.sourceId,c.quality,c.phones,c.phraseKey,s.kind FROM clips c LEFT JOIN sources s ON s.id=c.sourceId WHERE c.rejected=0 AND c.phraseKey IN (${keys.map(()=>'?').join(',')}) ORDER BY s.kind IN ('radio','archive'),c.quality DESC`).all(...keys) as Array<Clip & {phraseKey:string;kind:string|null}>
+    return keys.reduce<Record<string,Clip[]>>((out,k) => (out[k]=rows.filter(r=>r.phraseKey===k).slice(0,3).map(({phraseKey:_,kind,...clip})=>kind==='radio'||kind==='archive'?{...clip,origin:kind}:clip),out),{})
   }
   history(limit: number, offset: number): Utterance[] {
     return (this.db.prepare('SELECT * FROM utterances ORDER BY createdAt DESC LIMIT ? OFFSET ?').all(Math.max(1,Math.min(500,limit)),Math.max(0,offset)) as Array<Omit<Utterance,'fragments'> & {fragments:string}>).map(x=>({...x,fragments:JSON.parse(x.fragments)}))
@@ -91,7 +95,8 @@ export function phrasesNeedingEmbeddings(db: Database.Database, limit: number): 
   return (db.prepare('SELECT DISTINCT phraseKey FROM clips WHERE rejected=0 AND phraseKey NOT IN (SELECT phraseKey FROM phrase_vec) LIMIT ?').all(limit) as Array<{ phraseKey: string }>).map(r => r.phraseKey)
 }
 
-export function nearestPhraseKeys(db: Database.Database, vec: number[], k: number): string[] {
+// Cosine similarity of every embedded phrase to the query, best first.
+export function phraseScores(db: Database.Database, vec: number[]): Array<{ phraseKey: string; score: number }> {
   const rows = db.prepare('SELECT phraseKey,embedding FROM phrase_vec').all() as Array<{ phraseKey: string; embedding: Buffer }>
   if (!rows.length) return []
   const q = Float32Array.from(vec); let qn = 0; for (let i = 0; i < q.length; i++) qn += q[i] * q[i]; qn = Math.sqrt(qn) || 1
@@ -101,6 +106,9 @@ export function nearestPhraseKeys(db: Database.Database, vec: number[], k: numbe
     for (let i = 0; i < n; i++) { dot += q[i] * e[i]; en += e[i] * e[i] }
     return { phraseKey: r.phraseKey, score: dot / ((Math.sqrt(en) || 1) * qn) }
   })
-  scored.sort((a, b) => b.score - a.score)
-  return scored.slice(0, k).map(s => s.phraseKey)
+  return scored.sort((a, b) => b.score - a.score)
+}
+
+export function nearestPhraseKeys(db: Database.Database, vec: number[], k: number): string[] {
+  return phraseScores(db, vec).slice(0, k).map(s => s.phraseKey)
 }

@@ -4,7 +4,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { findBinary, resourcesDir } from './process'
-import { EMBED_MODEL } from './models'
+import { CHAT_MODELS, EMBED_MODEL, benchmarkPrompt, calibrationFrom, machine, saveCalibration, type SpeedCalibration } from './models'
 
 const HOST = 'http://127.0.0.1:11434'
 
@@ -87,4 +87,33 @@ export async function warmChat(model: string, keepAliveMin: number, numCtx: numb
 
 export async function warmEmbed(): Promise<void> {
   await embedBatch(['warm'])
+}
+
+// Time one reply-sized generation and read Ollama's own timings (nanoseconds), so the model
+// picker can correct its estimates for this Mac. Null when the run is too short to trust or fails.
+export async function benchmarkChat(model: string, numCtx: number, prompt: string): Promise<{ promptTps: number; genTps: number } | null> {
+  try {
+    const res = await fetch(`${HOST}/api/generate`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model, prompt, stream: false, keep_alive: '5m', options: { num_ctx: numCtx, num_predict: 60, temperature: 0 } })
+    })
+    if (!res.ok) return null
+    const d = await res.json() as { prompt_eval_count?: number; prompt_eval_duration?: number; eval_count?: number; eval_duration?: number }
+    // Ollama reuses a cached prompt prefix, which would read as impossibly fast; require a real read.
+    if (!d.prompt_eval_count || d.prompt_eval_count < 500 || !d.prompt_eval_duration || !d.eval_count || d.eval_count < 10 || !d.eval_duration) return null
+    return { promptTps: d.prompt_eval_count / (d.prompt_eval_duration / 1e9), genTps: d.eval_count / (d.eval_duration / 1e9) }
+  } catch { return null }
+}
+
+// Measure the given installed model on this Mac and store the correction for the model picker.
+export async function calibrateChat(userData: string, model: string, numCtx: number): Promise<SpeedCalibration | null> {
+  const m = CHAT_MODELS.find(x => x.tag === model); if (!m) return null
+  const measured = await benchmarkChat(model, numCtx, benchmarkPrompt()); if (!measured) return null
+  const cal = calibrationFrom(m, machine().chip, measured)
+  saveCalibration(userData, cal)
+  return cal
+}
+
+export async function deleteModel(model: string): Promise<void> {
+  try { await fetch(`${HOST}/api/delete`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model }) }) } catch { /* best effort */ }
 }

@@ -54,9 +54,16 @@ models spend minutes thinking before a reply that needs about twenty tokens. The
 Ollama that's already running if there is one, otherwise it starts its own; models are kept in
 the standard `~/.ollama` folder either way.
 
-Everything runs locally. Nothing leaves the machine except those model downloads. The corpus
-is built entirely from your own local media. It is never bundled with the app and never
-distributed.
+"Usable speed" means a whole reply, not just typing speed: reading the prompt (about 1,500
+tokens of candidate phrases) dominates on base chips, so the estimate counts both. The
+**Reply speed** setting picks the budget: Quality allows about 25 seconds, Fast about 8. The
+installer also times one real reply on your Mac and steps down to a smaller model if this
+Mac turns out slower than estimated; the measurement is kept in `speed-calibration.json` so
+Setup agrees with it later. Models that won't fit on your disk are skipped.
+
+Everything runs locally. Nothing leaves the machine except those model downloads, and radio if
+you turn it on (see below). The corpus is built entirely from your own local media. It is never
+bundled with the app and never distributed.
 
 ## Build and run
 
@@ -73,6 +80,11 @@ npm run dist     # vendor + build, then package an arm64 .pkg installer
 only), whisper-cli (Metal) and the Speech helper from source. It needs the Xcode command-line
 tools; cmake is set up privately if it isn't installed. In dev the app uses `vendor/` when it
 exists, and falls back to tools on your `PATH` when it doesn't.
+
+`npm run eval` sends 50 fixed messages through the real reply pipeline against your library and
+local model, and reports how often the model answered, reply times and what it said
+(`-- --model <tag>`, `--cap <n>`, `--fast`, `--out results.json`). Run it before and after
+changing the prompt or the model.
 
 First launch opens **Setup**: it shows your Mac, the installed models, and lets you point the
 receiver at a folder of media. Once a clip or two exists, the **Radio** screen is where you
@@ -93,6 +105,24 @@ phrases are cut from a 48 kHz master with 10/12 ms fades and normalised per sour
 deliberately leaving a few dB of variance between sources. Distinct phrases are embedded
 with `nomic-embed-text` so replies can reach for them by meaning, not just keywords.
 
+Before transcription, **Clean up dialogue** runs a vocal-separation model (Kim_Vocal_2,
+MDX-Net, ONNX) over the dialogue track to strip score and effects, so whisper hears cleaner
+speech and clips carry less music. It streams the track in six-second chunks (CoreML on Apple
+silicon) and is cached per file. It roughly doubles import time on a base chip; turn it off in
+Settings if that matters more. Each clip is also tagged with how it's delivered (urgent,
+excited, calm, questioning, loud, quiet, fast, slow), measured from loudness, pitch, speaking
+rate and the pitch at the end of the line, compared with the rest of the same film.
+
+**Replies** come from the local model. Candidate phrases are found by keyword and by
+meaning, ranked, and offered to the model as a numbered list (delivery tags shown in
+brackets) with a few worked examples; the model can only answer with numbers from that list,
+so it can't misquote a phrase. Bumblebee remembers the last four exchanges for half an hour,
+so a follow-up makes sense, and avoids repeating the phrases it just used. **New
+conversation** forgets them.
+
+You can also talk instead of typing: hold Space (or the mic button) on the Radio screen, or
+press ⌥Space from any app. The recording is transcribed on the Mac by whisper and deleted.
+
 **Conversation** turns your message into speech. A cost-based matcher (Viterbi, not greedy)
 covers the text with the clips it has, and the audio engine splices them with tuning static
 and gaps. Every clip passes through one ~1150 Hz band-pass filter — that single line is
@@ -100,6 +130,15 @@ what makes a dozen unrelated recordings sound like one damaged speaker instead o
 playlist, so it is never optional. All randomness is seeded, so the same reply reproduces
 the same audio exactly — which is also how **Export** works: it re-renders a finished reply
 offline to a WAV with a matching SRT of the spoken fragments.
+
+**Radio** (Library → Radio, off by default) adds a fallback vocabulary for phrases your
+library doesn't have. It downloads public-domain old-time radio from the Internet Archive, and
+records five-minute pieces of live talk stations you pick from [Radio
+Browser](https://www.radio-browser.info), within a daily listening budget. Pieces that are
+mostly music are dropped, phrases that repeat across a station's recordings (adverts, idents)
+are rejected, and only high-confidence clips are kept. Replies always prefer your own library,
+radio clips sound a little more band-limited, live radio is never exported, and live
+recordings are deleted after 30 days (2 GB cap by default).
 
 The chat and embedding models are warmed into memory at startup so the first reply isn't
 slowed by a cold load. The corpus lives in SQLite at `app.getPath('userData')`, with clip
