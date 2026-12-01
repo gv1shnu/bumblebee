@@ -14,6 +14,7 @@ import { conversation, generateReply } from './reply/reply'
 import { transcribeVoice } from './reply/voice'
 import { applyTalkShortcut } from './tray'
 import { getWindow, send } from './window'
+import { background, chatTurn } from './priority'
 
 export interface AppContext {
   userData: string
@@ -44,7 +45,8 @@ export function registerIpc({ userData, corpus, ingestor, radio }: AppContext): 
   // Replies
   ipcMain.handle(IPC.generate, async (_, input) => {
     if (typeof input !== 'string' || !input.trim()) throw new Error('Message required')
-    const result = await generateReply(corpus.db, input.slice(0, 2000))
+    // Background radio work pauses for the reply and while it plays (priority.ts).
+    const result = await chatTurn(() => generateReply(corpus.db, input.slice(0, 2000)))
     // An empty reply (no clips to say it with) isn't worth keeping in History.
     if (corpus.settings().saveTranscripts && result.fragments.length) {
       const u = {
@@ -112,7 +114,7 @@ export function registerIpc({ userData, corpus, ingestor, radio }: AppContext): 
   // Radio
   ipcMain.handle(IPC.radioSearch, (_, q) => searchStations(String(q ?? '').slice(0, 100)))
   ipcMain.handle(IPC.radioStatus, () => radio.status())
-  ipcMain.handle(IPC.radioCollect, () => radio.tick(true))
+  ipcMain.handle(IPC.radioCollect, () => background(() => radio.tick(true)))
   ipcMain.handle(IPC.radioClear, async () => {
     await radio.clear()
   })
@@ -126,7 +128,7 @@ export function registerIpc({ userData, corpus, ingestor, radio }: AppContext): 
       (await systemPreferences.askForMediaAccess('microphone'))
   )
   ipcMain.handle(IPC.voiceTranscribe, (_, wav: ArrayBuffer) =>
-    transcribeVoice(userData, wav, corpus.settings().whisperModel)
+    chatTurn(() => transcribeVoice(userData, wav, corpus.settings().whisperModel))
   )
 
   // Setup: machine detection and model downloads

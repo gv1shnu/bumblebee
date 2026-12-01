@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { access } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { delimiter, dirname, join } from 'node:path'
+import { adoptBackgroundChild, isBackground } from './priority'
 
 export const augmentedPath = (): string =>
   ['/opt/homebrew/bin', '/usr/local/bin', process.env.PATH ?? ''].join(delimiter)
@@ -26,9 +27,17 @@ export async function tool(name: string): Promise<string | null> {
     (await findBinary(name))
   )
 }
-export function run(binary: string, args: string[], onLine?: (line: string) => void): Promise<string> {
+// Inside background work (priority.ts) the child runs at low priority and pauses while chat is
+// busy; pass live for a stream that must not be paused.
+export function run(
+  binary: string,
+  args: string[],
+  onLine?: (line: string) => void,
+  { live = false }: { live?: boolean } = {}
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args, { env: { ...process.env, PATH: augmentedPath() } })
+    if (isBackground()) adoptBackgroundChild(child, live)
     let out = ''
     let err = ''
     child.stdout.on('data', d => {

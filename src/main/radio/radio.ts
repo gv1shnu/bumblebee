@@ -12,6 +12,7 @@ import { join } from 'node:path'
 import type Database from 'better-sqlite3'
 import type { RadioStation, RadioStatus, Settings } from '../../shared/types'
 import type { Ingestor } from '../import/ingest'
+import { background } from '../priority'
 import { run, tool } from '../process'
 import { download } from '../models/setup'
 
@@ -103,8 +104,9 @@ export class RadioCollector {
 
   start(): void {
     if (!this.timer) {
-      this.timer = setInterval(() => void this.tick(), TICK_MS)
-      setTimeout(() => void this.tick(), 60_000)
+      // Collection is background work: it steps aside whenever chat is busy (priority.ts).
+      this.timer = setInterval(() => void background(() => this.tick()), TICK_MS)
+      setTimeout(() => void background(() => this.tick()), 60_000)
     }
   }
   stop(): void {
@@ -231,31 +233,36 @@ export class RadioCollector {
       } else {
         this.busy = `recording ${target.name}`
         file = join(incoming, `live-${stamp}.flac`)
-        await run(ffmpeg, [
-          '-v',
-          'error',
-          '-user_agent',
-          UA,
-          '-rw_timeout',
-          '15000000',
-          '-reconnect',
-          '1',
-          '-reconnect_streamed',
-          '1',
-          '-reconnect_delay_max',
-          '5',
-          '-t',
-          String(CHUNK_SECONDS),
-          '-i',
-          target.url,
-          '-vn',
-          '-ac',
-          '1',
-          '-ar',
-          '48000',
-          '-y',
-          file
-        ])
+        await run(
+          ffmpeg,
+          [
+            '-v',
+            'error',
+            '-user_agent',
+            UA,
+            '-rw_timeout',
+            '15000000',
+            '-reconnect',
+            '1',
+            '-reconnect_streamed',
+            '1',
+            '-reconnect_delay_max',
+            '5',
+            '-t',
+            String(CHUNK_SECONDS),
+            '-i',
+            target.url,
+            '-vn',
+            '-ac',
+            '1',
+            '-ar',
+            '48000',
+            '-y',
+            file
+          ],
+          undefined,
+          { live: true }
+        )
         title = `${target.name} · ${new Date().toLocaleString()}`
         origin = `radio:${target.id}`
         kind = 'radio'

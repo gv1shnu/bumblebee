@@ -8,6 +8,7 @@ import { dirname, extname, join, parse } from 'node:path'
 import type Database from 'better-sqlite3'
 import type { IngestProgress } from '../../shared/types'
 import { phraseKey } from '../../shared/normalize'
+import { yieldToChat } from '../priority'
 import { run, tool } from '../process'
 import { machine, recommendWhisper } from '../models/recommend'
 import { embedBatch } from '../models/ollama'
@@ -214,6 +215,7 @@ export class Ingestor {
     const duration = Number(audio.duration) || Number(probe.format?.duration) || 0
 
     // 2. Music removal
+    await yieldToChat()
     let dialogue = paths.master
     if (settings.cleanDialogue !== false && (await separationAvailable(this.userData))) {
       const cleaned = await this.removeMusic(job, ffmpeg, paths, duration)
@@ -228,6 +230,7 @@ export class Ingestor {
     }
 
     // 3. Text and phrase candidates
+    await yieldToChat()
     let spans = await this.findPhrases(
       job,
       ffmpeg,
@@ -376,6 +379,7 @@ export class Ingestor {
     const sourceGain = (Number.parseInt(hash.slice(0, 2), 16) / 255) * 6 - 3
     const clips: CutClip[] = []
     for (let i = 0; i < spans.length; i++) {
+      await yieldToChat()
       if (this.isCancelled(job)) return null
       const c = spans[i],
         clipId = id('c'),
@@ -441,8 +445,10 @@ export class Ingestor {
       const reader = await WavReader.open(wav)
       try {
         const features = []
-        for (const { candidate: c } of clips)
+        for (const { candidate: c } of clips) {
+          await yieldToChat()
           features.push(clipFeatures(await reader.read(c.start, c.end), c.phrase.split(/\s+/).length, reader.rate))
+        }
         const tags = toneTags(features)
         const put = this.db.prepare('INSERT OR IGNORE INTO clip_tags VALUES(?,?)')
         this.db.transaction(() => clips.forEach((c, i) => tags[i].forEach(t => put.run(c.clipId, `tone:${t}`))))()
@@ -460,6 +466,7 @@ export class Ingestor {
       const keys = [...new Set(clips.map(({ candidate }) => phraseKey(candidate.phrase)).filter(Boolean))]
       const need = keys.filter(k => !this.db.prepare('SELECT 1 FROM phrase_vec WHERE phraseKey=?').get(k))
       for (let i = 0; i < need.length; i += 32) {
+        await yieldToChat()
         if (this.isCancelled(job)) break
         const batch = need.slice(i, i + 32)
         this.emit(job, 'embed', 96, 'Embedding phrases')

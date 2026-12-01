@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { yieldToChat } from '../priority'
 import { Dft, hann, istft, stft } from './stft'
 
 export const VOCAL_MODEL = {
@@ -128,6 +129,7 @@ export async function separateFile(
     carry = Buffer.alloc(0)
   const step = async (final: boolean) => {
     while (have >= CHUNK || (final && emitted < total)) {
+      await yieldToChat() // each chunk is ~0.2–0.5 s of work on this thread
       const chunk = buf.slice(0, CHUNK) // zero-padded past `have` at the end of the file
       const vocals = await separateChunk(session, ort, chunk, dft, window)
       const keep = Math.min(GEN, total - emitted),
