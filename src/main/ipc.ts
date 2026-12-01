@@ -45,7 +45,8 @@ export function registerIpc({ userData, corpus, ingestor, radio }: AppContext): 
   ipcMain.handle(IPC.generate, async (_, input) => {
     if (typeof input !== 'string' || !input.trim()) throw new Error('Message required')
     const result = await generateReply(corpus.db, input.slice(0, 2000))
-    if (corpus.settings().saveTranscripts) {
+    // An empty reply (no clips to say it with) isn't worth keeping in History.
+    if (corpus.settings().saveTranscripts && result.fragments.length) {
       const u = {
         id: randomUUID(),
         input,

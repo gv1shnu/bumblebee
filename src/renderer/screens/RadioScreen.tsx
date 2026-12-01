@@ -246,6 +246,14 @@ export function RadioScreen({ sources, stats }: { sources: Source[]; stats?: Cor
         : await window.bridge.reply.generate(message)
       const matched = await matchText(result.reply)
       setLatency(Math.round(performance.now() - started))
+      // Nothing to play (an empty library answers "…"): with no segments, playback never ends
+      // and the input stayed locked on "transmitting…". Show no signal and stay ready instead.
+      if (!matched.length) {
+        setSegments([])
+        setFailed(true)
+        setPhase('idle')
+        return
+      }
       setSegments(matched)
       setSeed(result.seed)
       await engine.play(matched, result.seed)
