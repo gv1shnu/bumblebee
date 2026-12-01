@@ -11,6 +11,7 @@ import { embedBatch } from './ollama'
 import { storeEmbeddings } from './db'
 import { ensureSpeechHelper, speechTranscribe } from './speech'
 import { separateFile, separationAvailable } from './separate'
+import { WavReader, clipFeatures, toneTags } from './tone'
 
 const VIDEO=new Set(['.mkv','.mp4','.mov','.m4v','.avi','.webm'])
 const AUDIO=new Set(['.mp3','.m4a','.aac','.flac','.wav','.ogg','.opus','.aiff','.aif','.wma'])
@@ -121,6 +122,20 @@ export class Ingestor{
   }
   // Drop a source cut by an older segmenter so it can be cut again (tags cascade with the clips).
   private async removeSource(sourceId:string){const files=this.db.prepare('SELECT file FROM clips WHERE sourceId=?').all(sourceId) as Array<{file:string}>;this.db.transaction(()=>{this.db.prepare('DELETE FROM clips WHERE sourceId=?').run(sourceId);this.db.prepare('DELETE FROM sources WHERE id=?').run(sourceId)})();for(const {file} of files)await rm(file,{force:true})}
+  // Delivery tags (tone.ts) from the dialogue track before loudness normalisation. Best effort.
+  private async tagDelivery(job:string,file:string,index:number,total:number,ffmpeg:string,dialogue:string,wav:string,clips:Array<{clipId:string;start:number;end:number;words:number}>){
+    if(!clips.length)return
+    try{
+      this.emit(job,'cut',file,index,total,95,'Listening for delivery')
+      try{await stat(wav)}catch{await run(ffmpeg,['-i',dialogue,'-ar','16000','-ac','1','-y',wav])}
+      const reader=await WavReader.open(wav)
+      try{
+        const features=[];for(const c of clips)features.push(clipFeatures(await reader.read(c.start,c.end),c.words,reader.rate))
+        const tags=toneTags(features),put=this.db.prepare('INSERT OR IGNORE INTO clip_tags VALUES(?,?)')
+        this.db.transaction(()=>clips.forEach((c,i)=>tags[i].forEach(t=>put.run(c.clipId,`tone:${t}`))))()
+      }finally{await reader.close()}
+    }catch(e){console.warn('delivery tagging failed',e)}
+  }
   async start(folders:string[]):Promise<string>{const job=id('job');void this.batch(job,folders);return job}
   private emit(job:string,stage:IngestProgress['stage'],file:string,index:number,total:number,pct:number,message:string){this.progress({jobId:job,stage,file,fileIndex:index,fileTotal:total,pct,message})}
   private async batch(job:string,folders:string[]){try{const files=await scanFolders(folders);if(!files.length){this.emit(job,'error','',0,0,0,'No media files found in that folder');return}let failed=0;for(let i=0;i<files.length;i++){if(this.cancelled.has(job))break;try{await this.one(job,files[i],i+1,files.length)}catch(e){failed++;console.warn('ingest failed for',files[i],e)}}const done=this.cancelled.has(job)?'Cancelled':failed?`Library ready — ${failed} of ${files.length} file${failed>1?'s':''} skipped`:'Library ready';this.emit(job,'done','',files.length,files.length,100,done)}catch(e){this.emit(job,'error','',0,0,0,e instanceof Error?e.message:String(e))}finally{this.cancelled.delete(job)}}
@@ -145,6 +160,7 @@ export class Ingestor{
     const insertSource=this.db.prepare('INSERT INTO sources(id,label,title,era,kind,path,hash,ingestedAt,segmenter) VALUES(?,?,?,?,?,?,?,?,?)');const insertClip=this.db.prepare('INSERT INTO clips(id,phrase,phraseKey,dur,sourceId,quality,file) VALUES(?,?,?,?,?,?,?)')
     const rows: Array<[string,Candidate,string]>=[];for(let i=0;i<spans.length;i++){if(this.cancelled.has(job))return;const c=spans[i],clipId=id('c'),out=join(clipDir,`${clipId}.flac`);this.emit(job,'cut',file,index,total,60+Math.round(35*i/Math.max(1,spans.length)),`Cutting ${i+1} of ${spans.length}`);await run(ffmpeg,['-ss',String(Math.max(0,c.start-.04)),'-to',String(c.end+.04),'-i',dialogue,'-af',`silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:stop_periods=-1:stop_duration=0.04:stop_threshold=-48dB,afade=t=in:d=0.01,afade=t=out:st=${Math.max(.01,c.end-c.start+.068)}:d=0.012,loudnorm=I=${-18+sourceGain}:TP=-2:LRA=7,asetnsamples=n=4096`,'-ar','48000','-ac','1','-y',out]);rows.push([clipId,c,out])}
     this.db.transaction(()=>{insertSource.run(sourceId,stem.slice(0,4).toUpperCase(),stem,0,'film',file,hash,new Date().toISOString(),SEGMENTER);for(const [clipId,c,out] of rows)insertClip.run(clipId,c.phrase,phraseKey(c.phrase),c.end-c.start,sourceId,c.quality,out)})()
+    await this.tagDelivery(job,file,index,total,ffmpeg,dialogue,join(work,'whisper.wav'),rows.map(([clipId,c])=>({clipId,start:c.start,end:c.end,words:c.phrase.split(/\s+/).length})))
     // Embed the new phrases for semantic search — best effort (needs ollama + nomic-embed-text).
     try {
       const keys=[...new Set(rows.map(([,c])=>phraseKey(c.phrase)).filter(Boolean))]
