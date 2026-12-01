@@ -6,7 +6,8 @@ import type { Clip, CorpusStats, Settings, Source, Utterance } from '../shared/t
 export const DEFAULT_SETTINGS: Settings = {
   mediaFolders: [], saveTranscripts: true, autoSaveAudio: false, exportFolder: '', exportFormat: 'wav',
   exportSrt: true, filenamePattern: '{date}_{time}_{slug}', historyRetention: 'all', whisperModel: '', chatModel: '', replyMode: 'llm',
-  contextLength: 0, keepAlive: 5, persona: true, maxFragments: 6
+  contextLength: 0, keepAlive: 30, persona: true, maxFragments: 6,
+  replySpeed: 'balanced', phraseCap: 100, rememberConversation: true
 }
 
 export class CorpusDb {
@@ -91,7 +92,8 @@ export function phrasesNeedingEmbeddings(db: Database.Database, limit: number): 
   return (db.prepare('SELECT DISTINCT phraseKey FROM clips WHERE rejected=0 AND phraseKey NOT IN (SELECT phraseKey FROM phrase_vec) LIMIT ?').all(limit) as Array<{ phraseKey: string }>).map(r => r.phraseKey)
 }
 
-export function nearestPhraseKeys(db: Database.Database, vec: number[], k: number): string[] {
+// Cosine similarity of every embedded phrase to the query, best first.
+export function phraseScores(db: Database.Database, vec: number[]): Array<{ phraseKey: string; score: number }> {
   const rows = db.prepare('SELECT phraseKey,embedding FROM phrase_vec').all() as Array<{ phraseKey: string; embedding: Buffer }>
   if (!rows.length) return []
   const q = Float32Array.from(vec); let qn = 0; for (let i = 0; i < q.length; i++) qn += q[i] * q[i]; qn = Math.sqrt(qn) || 1
@@ -101,6 +103,9 @@ export function nearestPhraseKeys(db: Database.Database, vec: number[], k: numbe
     for (let i = 0; i < n; i++) { dot += q[i] * e[i]; en += e[i] * e[i] }
     return { phraseKey: r.phraseKey, score: dot / ((Math.sqrt(en) || 1) * qn) }
   })
-  scored.sort((a, b) => b.score - a.score)
-  return scored.slice(0, k).map(s => s.phraseKey)
+  return scored.sort((a, b) => b.score - a.score)
+}
+
+export function nearestPhraseKeys(db: Database.Database, vec: number[], k: number): string[] {
+  return phraseScores(db, vec).slice(0, k).map(s => s.phraseKey)
 }

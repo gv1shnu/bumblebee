@@ -150,4 +150,4 @@ export const WHISPER_SIZES: Record<string, string> = { 'large-v3': '3.1 GB', 'me
 
 export const machine = (): { ramGB: number; chip: string } => ({ ramGB: Math.round(totalmem() / 1073741824), chip: cpus()[0]?.model ?? '' })
 // What the app and the installer both use when the user hasn't chosen: the same answer everywhere.
-export const defaultChatModel = (): string => { const m = machine(); return recommendChat(m.ramGB, m.chip, autoContext(m.ramGB)).tag }
+export const defaultChatModel = (speed: ReplySpeed = 'balanced'): string => { const m = machine(); return recommendChat(m.ramGB, m.chip, autoContext(m.ramGB), { speed }).tag }

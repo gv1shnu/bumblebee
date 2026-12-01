@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ingest": "tsx src/cli/ingest.ts",
+    "eval": "tsx scripts/eval-replies.ts",
     "vendor": "node scripts/vendor.mjs",
     "dist": "npm run vendor && npm run build && electron-builder --mac pkg --arm64"
   },

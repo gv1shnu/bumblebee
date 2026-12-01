@@ -4,13 +4,14 @@ import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { get } from 'node:https'
 import type { MachineInfo } from '../shared/types'
+import type { ReplySpeed } from './models'
 import { findBinary, run, tool } from './process'
 import { EMBED_MODEL, recommendChat, recommendWhisper } from './models'
 import { ensureServer, installedModels, ollamaBinary } from './ollama'
 import { replyContext } from './reply'
 
 const sysctl = async (key:string): Promise<string> => { const bin=await findBinary('sysctl'); return bin ? (await run(bin,['-n',key])).trim() : '' }
-export async function detect(userData: string): Promise<MachineInfo> {
+export async function detect(userData: string, speed: ReplySpeed = 'balanced'): Promise<MachineInfo> {
   const [chip,ram,cores,ffmpeg,whisper,ollama] = await Promise.all([sysctl('machdep.cpu.brand_string'),sysctl('hw.memsize'),sysctl('hw.ncpu'),tool('ffmpeg'),tool('whisper-cli'),ollamaBinary()])
   const ramGB=Math.round(Number(ram)/1073741824)
   const ollamaModels=ollama&&await ensureServer()?await installedModels():[]
@@ -18,7 +19,7 @@ export async function detect(userData: string): Promise<MachineInfo> {
   for (const dir of [join(homedir(),'.cache/whisper'),join(userData,'models')]) try { for(const f of await readdir(dir)) if(/^ggml-.*\.bin$/.test(f)) whisperModels.push(f.replace(/^ggml-|\.bin$/g,'')) } catch {}
   const recommendedWhisper=recommendWhisper(ramGB)
   const recommendedContext=replyContext()
-  const chat=recommendChat(ramGB,chip,recommendedContext,{freeDiskGB:await freeDiskGB(homedir()),installed:ollamaModels})
+  const chat=recommendChat(ramGB,chip,recommendedContext,{speed,freeDiskGB:await freeDiskGB(homedir()),installed:ollamaModels})
   return {chip:chip||process.arch,ramGB,cores:Number(cores)||1,hasFfmpeg:!!ffmpeg,hasWhisper:!!whisper,hasOllama:!!ollama,ollamaModels,whisperModels,recommendedWhisper,recommendedChat:chat.tag,recommendedChatSizeGB:chat.sizeGB,embedModel:EMBED_MODEL,recommendedContext}
 }
 // Free space on the volume that holds the user's home (where ~/.ollama keeps models). Undefined if unknown.

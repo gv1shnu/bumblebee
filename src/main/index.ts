@@ -9,7 +9,7 @@ import { CorpusDb, phrasesNeedingEmbeddings, storeEmbeddings } from './db'
 import { calibrateChat, warmChat, warmEmbed, embedBatch, ensureServer, installedModels, pullModel, stopServer } from './ollama'
 import { defaultChatModel, getCalibration, loadCalibration } from './models'
 import { Ingestor } from './ingest'
-import { generateReply, replyContext } from './reply'
+import { conversation, generateReply, replyContext } from './reply'
 import { detect, ensureFx, pullWhisper } from './setup'
 
 let mainWindow:BrowserWindow|null=null;let corpus:CorpusDb;let ingestor:Ingestor
@@ -27,7 +27,7 @@ function register(userData:string){
   ipcMain.handle(IPC.pickFolder,async()=>{const r=await dialog.showOpenDialog({properties:['openDirectory']});return r.canceled?null:r.filePaths[0]});ipcMain.handle(IPC.startIngest,(_,f)=>ingestor.start(f));ipcMain.handle(IPC.cancelIngest,(_,id)=>ingestor.cancel(id))
   ipcMain.handle(IPC.historyList,(_,l,o)=>corpus.history(l,o));ipcMain.handle(IPC.historySave,(_,u:Omit<Utterance,'id'|'createdAt'>)=>{const row={...u,id:randomUUID(),createdAt:new Date().toISOString()};corpus.db.prepare('INSERT INTO utterances VALUES(?,?,?,?,?,?,?)').run(row.id,row.input,row.reply,JSON.stringify(row.fragments),row.seed,row.model,row.createdAt);return row});ipcMain.handle(IPC.historyRemove,(_,id)=>corpus.db.prepare('DELETE FROM utterances WHERE id=?').run(id));ipcMain.handle(IPC.historyClear,()=>corpus.db.prepare('DELETE FROM utterances').run())
   ipcMain.handle(IPC.settingsGet,()=>corpus.settings());ipcMain.handle(IPC.settingsSet,(_,p)=>corpus.setSettings(p));ipcMain.handle(IPC.pickExport,async()=>{const r=await dialog.showOpenDialog({properties:['openDirectory','createDirectory']});return r.canceled?null:r.filePaths[0]})
-  ipcMain.handle(IPC.detect,()=>detect(userData));ipcMain.handle(IPC.pullWhisper,(_,m)=>pullWhisper(userData,m,pct=>sender(IPC.pullProgress,{name:m,pct})));ipcMain.handle(IPC.pullOllama,(_,m)=>pullModel(m,pct=>sender(IPC.pullProgress,{name:m,pct})))
+  ipcMain.handle(IPC.detect,()=>detect(userData,corpus.settings().replySpeed));ipcMain.handle(IPC.conversationReset,()=>conversation.reset());ipcMain.handle(IPC.pullWhisper,(_,m)=>pullWhisper(userData,m,pct=>sender(IPC.pullProgress,{name:m,pct})));ipcMain.handle(IPC.pullOllama,(_,m)=>pullModel(m,pct=>sender(IPC.pullProgress,{name:m,pct})))
   ipcMain.handle(IPC.reviewNext,(_,filter)=>{let sql='SELECT id,phrase,dur,sourceId,quality,phones FROM clips c WHERE rejected=0',args:unknown[]=[];if(filter?.sourceId){sql+=' AND sourceId=?';args.push(filter.sourceId)}if(filter?.untaggedOnly)sql+=' AND NOT EXISTS(SELECT 1 FROM clip_tags t WHERE t.clipId=c.id)';sql+=' ORDER BY quality ASC LIMIT 1';return corpus.db.prepare(sql).get(...args)??null});ipcMain.handle(IPC.reviewTag,(_,id,tags:string[])=>corpus.db.transaction(()=>{const s=corpus.db.prepare('INSERT OR IGNORE INTO clip_tags VALUES(?,?)');tags.forEach(t=>s.run(id,t.trim().toLowerCase()))})());ipcMain.handle(IPC.reviewReject,(_,id)=>corpus.db.prepare('UPDATE clips SET rejected=1 WHERE id=?').run(id))
   ipcMain.handle(IPC.exportWrite,async(_,bytes:ArrayBuffer,ext:string,slug:string,srt?:string)=>{const settings=corpus.settings(),folder=settings.exportFolder||app.getPath('music');await mkdir(folder,{recursive:true});const now=new Date(),safe=slug.replace(/[^a-z0-9-_]+/gi,'-').slice(0,64),base=settings.filenamePattern.replace('{date}',now.toISOString().slice(0,10)).replace('{time}',now.toTimeString().slice(0,8).replace(/:/g,'-')).replace('{slug}',safe);const path=join(folder,`${base}.${ext}`);await writeFile(path,Buffer.from(bytes));if(srt&&settings.exportSrt)await writeFile(join(folder,`${base}.srt`),srt);return path})
 }
@@ -37,8 +37,8 @@ async function createWindow(){mainWindow=new BrowserWindow({width:1180,height:76
 async function warmAndBackfill(){try{
   if(!await ensureServer())return
   const s=corpus.settings()
-  const chat=s.chatModel||defaultChatModel()
-  if(s.replyMode!=='local')await warmChat(chat,Number(s.keepAlive)||5,replyContext(s.contextLength))
+  const chat=s.chatModel||defaultChatModel(s.replySpeed)
+  if(s.replyMode!=='local')await warmChat(chat,Number(s.keepAlive)||30,replyContext(s.contextLength))
   // Installs from before the speed check have no measurement yet: take one once, in the background.
   if(s.replyMode!=='local'&&!getCalibration().measuredAt&&(await installedModels()).includes(chat))await calibrateChat(app.getPath('userData'),chat,replyContext(s.contextLength))
   await warmEmbed()

@@ -150,6 +150,13 @@ export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: Cor
     }
   }
 
+  // Forget the remembered exchanges so the next message starts fresh.
+  const newConversation = async () => {
+    if (phase !== 'idle') return
+    await window.bridge.reply.newConversation()
+    setSegments([]); setSubmitted(''); setExportName(undefined)
+  }
+
   const replay = async () => {
     if (phase !== 'idle' || !segments.length || seed == null) return
     setPhase('playing')
@@ -227,6 +234,7 @@ export function DeviceRadio({ sources, stats }: { sources: Source[]; stats?: Cor
       </div>
       {phase === 'idle' && segments.length > 0 && <div className="reply-actions">
         <button type="button" className="replay" onClick={replay} disabled={seed == null}>↻ Replay</button>
+        <button type="button" className="replay" onClick={newConversation}>✕ New conversation</button>
         <button type="button" className="replay export" onClick={exportBroadcast} disabled={seed == null || exporting}>{exporting ? 'saving…' : '⤓ Export'}</button>
         {exportName && <span className="export-note">{exportName}</span>}
       </div>}

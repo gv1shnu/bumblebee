@@ -22,5 +22,6 @@ export interface Settings {
   exportFormat: 'wav'|'mp3'|'m4a'; exportSrt: boolean; filenamePattern: string
   historyRetention: 'all'|'500'|'100'; whisperModel: string; chatModel: string; replyMode: 'llm'|'local'
   contextLength: number; keepAlive: number; persona: boolean; maxFragments: number
+  replySpeed: 'balanced'|'fast'; phraseCap: number; rememberConversation: boolean
 }
 export interface ReplyResult { reply: string; fragments: ClipId[]; seed: number; model: string }
