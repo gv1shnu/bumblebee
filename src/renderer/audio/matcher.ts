@@ -1,5 +1,5 @@
-import { phraseKey } from '../shared/normalize'
-import type { Clip, Segment } from '../shared/types'
+import { phraseKey } from '../../shared/normalize'
+import type { Clip, Segment } from '../../shared/types'
 
 type State = { cost: number; segments: Segment[]; last?: Clip; used: Set<string> }
 const stem = (word: string): string => word.replace(/(?:ing|ed|s)$/, '')

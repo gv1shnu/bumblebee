@@ -16,7 +16,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '../shared/ipc'
 import type { Utterance } from '../shared/types'
-import { CorpusDb, phrasesNeedingEmbeddings, storeEmbeddings } from './db'
+import { CorpusDb, phrasesNeedingEmbeddings, storeEmbeddings } from './library/db'
 import {
   calibrateChat,
   warmChat,
@@ -26,13 +26,13 @@ import {
   installedModels,
   pullModel,
   stopServer
-} from './ollama'
-import { defaultChatModel, getCalibration, loadCalibration } from './models'
-import { Ingestor } from './ingest'
-import { conversation, generateReply, replyContext } from './reply'
-import { detect, ensureFx, pullVocalModel, pullWhisper } from './setup'
-import { transcribeVoice } from './voice'
-import { RadioCollector, searchStations } from './radio'
+} from './models/ollama'
+import { defaultChatModel, getCalibration, loadCalibration } from './models/models'
+import { Ingestor } from './import/ingest'
+import { conversation, generateReply, replyContext } from './reply/reply'
+import { detect, ensureFx, pullVocalModel, pullWhisper } from './models/setup'
+import { transcribeVoice } from './reply/voice'
+import { RadioCollector, searchStations } from './radio/radio'
 
 let mainWindow: BrowserWindow | null = null
 let corpus: CorpusDb

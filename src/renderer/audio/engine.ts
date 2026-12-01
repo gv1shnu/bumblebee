@@ -1,4 +1,4 @@
-import type { Segment } from '../shared/types'
+import type { Segment } from '../../shared/types'
 import { encodeWav, buildSrt, type Mark } from './export'
 
 export const mulberry32 = (seed: number) => () => {

@@ -13,10 +13,10 @@ import {
   machine,
   recommendChat,
   recommendWhisper
-} from './models'
-import { calibrateChat, deleteModel, ensureServer, installedModels, pullModel, stopServer } from './ollama'
-import { freeDiskGB, pullVocalModel, pullWhisper } from './setup'
-import { hasVocalModel } from './separate'
+} from './models/models'
+import { calibrateChat, deleteModel, ensureServer, installedModels, pullModel, stopServer } from './models/ollama'
+import { freeDiskGB, pullVocalModel, pullWhisper } from './models/setup'
+import { hasVocalModel } from './import/separate'
 
 // Electron's app.getPath('userData') for this app (named after package.json "name").
 const userData = join(homedir(), 'Library', 'Application Support', 'bumblebee-radio')

@@ -1,8 +1,8 @@
 import { FormEvent, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import type { CorpusStats, Segment, Source } from '../shared/types'
-import { mulberry32, RadioEngine } from './audio'
-import { matchText } from './matcher'
-import { MicRecorder } from './mic'
+import type { CorpusStats, Segment, Source } from '../../shared/types'
+import { mulberry32, RadioEngine } from '../audio/engine'
+import { matchText } from '../audio/matcher'
+import { MicRecorder } from '../audio/mic'
 
 const frequencyFor = (id: string): number => {
   let hash = 2166136261

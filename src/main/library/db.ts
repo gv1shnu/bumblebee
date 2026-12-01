@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { Clip, CorpusStats, Settings, Source, Utterance } from '../shared/types'
+import type { Clip, CorpusStats, Settings, Source, Utterance } from '../../shared/types'
 
 export const DEFAULT_SETTINGS: Settings = {
   mediaFolders: [],

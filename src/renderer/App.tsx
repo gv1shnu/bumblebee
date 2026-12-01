@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { IngestProgress } from '../shared/types'
-import { RadioEngine } from './audio'
-import { matchText } from './matcher'
+import { RadioEngine } from './audio/engine'
+import { matchText } from './audio/matcher'
 import { useStore } from './store'
-import { DeviceRadio } from './DeviceRadio'
-import { RadioSettings } from './RadioSettings'
+import { DeviceRadio } from './screens/RadioScreen'
+import { RadioSettings } from './screens/RadioSettings'
 
 const MODEL_SIZES: Record<string, string> = {
   'large-v3': '3.1 GB',

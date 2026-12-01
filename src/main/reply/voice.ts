@@ -5,9 +5,9 @@ import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { machine, recommendWhisper } from './models'
-import { run, tool } from './process'
-import { ensureSpeechHelper, speechTranscribe } from './speech'
+import { machine, recommendWhisper } from '../models/models'
+import { run, tool } from '../process'
+import { ensureSpeechHelper, speechTranscribe } from '../import/speech'
 
 // Whisper prints non-speech as bracketed notes ("[BLANK_AUDIO]", "(wind blowing)", "♪").
 export function cleanTranscript(text: string): string {

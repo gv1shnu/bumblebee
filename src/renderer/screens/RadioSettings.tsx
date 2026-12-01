@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { RadioStation, RadioStatus, Settings } from '../shared/types'
-import { useStore } from './store'
+import type { RadioStation, RadioStatus, Settings } from '../../shared/types'
+import { useStore } from '../store'
 
 // Library → Radio: radio as a fallback vocabulary. Off by default. Old-time radio from the
 // Internet Archive (public domain) and live stations the user picks.

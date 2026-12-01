@@ -5,8 +5,8 @@
 import { writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { CorpusDb } from '../src/main/db'
-import { generateReply } from '../src/main/reply'
+import { CorpusDb } from '../src/main/library/db'
+import { generateReply } from '../src/main/reply/reply'
 import type { Settings } from '../src/shared/types'
 
 const MESSAGES = [

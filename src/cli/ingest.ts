@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { CorpusDb } from '../main/db'
-import { Ingestor } from '../main/ingest'
+import { CorpusDb } from '../main/library/db'
+import { Ingestor } from '../main/import/ingest'
 
 const file = process.argv[2]
 if (!file) {

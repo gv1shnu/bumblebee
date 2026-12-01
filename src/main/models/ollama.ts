@@ -3,7 +3,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { findBinary, resourcesDir } from './process'
+import { findBinary, resourcesDir } from '../process'
 import {
   CHAT_MODELS,
   EMBED_MODEL,

@@ -514,7 +514,7 @@ main.device {
   z-index: 7;
 }
 .grain {
-  background: url('./assets/grain.png') repeat;
+  background: url('../assets/grain.png') repeat;
   opacity: 0.03;
   mix-blend-mode: overlay;
 }

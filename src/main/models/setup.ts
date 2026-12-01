@@ -3,13 +3,13 @@ import { mkdir, readdir, rename, stat, statfs } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { get } from 'node:https'
-import type { MachineInfo } from '../shared/types'
+import type { MachineInfo } from '../../shared/types'
 import type { ReplySpeed } from './models'
-import { findBinary, run, tool } from './process'
+import { findBinary, run, tool } from '../process'
 import { EMBED_MODEL, recommendChat, recommendWhisper } from './models'
 import { ensureServer, installedModels, ollamaBinary } from './ollama'
-import { replyContext } from './reply'
-import { VOCAL_MODEL, hasVocalModel, runtimeAvailable, vocalModelPath } from './separate'
+import { replyContext } from '../reply/reply'
+import { VOCAL_MODEL, hasVocalModel, runtimeAvailable, vocalModelPath } from '../import/separate'
 
 const sysctl = async (key: string): Promise<string> => {
   const bin = await findBinary('sysctl')

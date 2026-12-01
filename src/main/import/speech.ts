@@ -4,7 +4,7 @@
 // and ships in the app, so users never need Xcode. Everything here degrades to "whisper alone"
 // when the helper, the framework, or Speech permission is absent.
 import { spawn } from 'node:child_process'
-import { tool } from './process'
+import { tool } from '../process'
 
 export type SpeechWord = { word: string; start: number; end: number; probability: number }
 

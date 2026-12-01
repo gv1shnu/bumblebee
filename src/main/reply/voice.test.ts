@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanTranscript } from './voice'
-import { resampleTo16k, wav16k } from '../renderer/mic'
+import { resampleTo16k, wav16k } from '../../renderer/audio/mic'
 
 describe('push-to-talk', () => {
   it('drops whisper non-speech notes', () => {

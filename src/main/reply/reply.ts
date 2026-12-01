@@ -1,9 +1,9 @@
 import { randomInt } from 'node:crypto'
 import type Database from 'better-sqlite3'
-import type { ReplyResult, Settings } from '../shared/types'
-import { embedOne, ensureServer } from './ollama'
-import { phraseScores } from './db'
-import { autoContext, defaultChatModel, machine } from './models'
+import type { ReplyResult, Settings } from '../../shared/types'
+import { embedOne, ensureServer } from '../models/ollama'
+import { phraseScores } from '../library/db'
+import { autoContext, defaultChatModel, machine } from '../models/models'
 import { Conversation } from './conversation'
 import { buildTask, parseReply, rankCandidates, replyFormat, replyTokens, type Candidate } from './prompt'
 
