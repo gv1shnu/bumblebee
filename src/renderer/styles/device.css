@@ -1,0 +1,709 @@
+.command {
+  position: relative;
+}
+.command i {
+  position: absolute;
+  left: calc(2.25ch + var(--chars) * 1ch);
+}
+.command input:placeholder-shown + i {
+  left: 2.25ch;
+}
+
+/* Bumblebee — device optic. Eyes brighten and the grille moves with the audio
+   level from the AnalyserNode; blink is slow and stops for reduced-motion. */
+.bumble-face {
+  position: absolute;
+  top: 10px;
+  right: 4.5vw;
+  width: 58px;
+  height: 46px;
+  z-index: 5;
+  pointer-events: none;
+  overflow: visible;
+}
+.bumble-face .helmet {
+  fill: #17171a;
+  stroke: var(--chrome);
+  stroke-width: 1.5;
+}
+.bumble-face .antenna {
+  stroke: var(--chrome);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.bumble-face .optic {
+  fill: var(--vfd);
+}
+.bumble-face .glint {
+  fill: #fff3d6;
+  opacity: 0.85;
+}
+.bumble-face .bar {
+  fill: var(--rally);
+  transition:
+    height 0.08s linear,
+    y 0.08s linear;
+}
+.bumble-face .eyes {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: bumble-blink 5.4s ease-in-out infinite;
+}
+@keyframes bumble-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+/* Restrained glow polish — additive, palette-consistent. */
+.device .needle {
+  box-shadow: 0 0 7px rgba(242, 192, 7, 0.5);
+}
+.device .station-plate {
+  text-shadow: 0 0 8px rgba(255, 167, 36, 0.22);
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
+}
+.device .reply-line .fragment.speaking {
+  text-shadow: 0 0 10px rgba(255, 167, 36, 0.5);
+}
+.device .meter i.lit {
+  box-shadow:
+    0 0 5px rgba(242, 192, 7, 0.55),
+    inset 0 1px var(--panel-lit);
+}
+
+/* Number/help styling for the new settings controls. */
+.settings input[type='number'] {
+  background: #100d08;
+  border: 1px solid #3d2d10;
+  color: #d9a51f;
+  padding: 8px;
+  width: 120px;
+}
+.settings small {
+  color: #6a5730;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.settings select {
+  background: #100d08;
+  border: 1px solid #3d2d10;
+  color: #d9a51f;
+  padding: 8px;
+}
+.folder .gate {
+  width: 100%;
+  color: #b5842a;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* Home-screen one-line intro, shown only when the radio is idle and empty. */
+.terminal .intro {
+  margin: 0 0 26px;
+  max-width: 46ch;
+  color: var(--vfd-dim);
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* Corpus stats + latency readout, top-left of the screen. */
+.terminal .hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 0 0 24px;
+  color: var(--vfd-dim);
+  font:
+    600 10px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.terminal .hud b {
+  color: var(--chrome-hi);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+/* The credits strip is a shell-level footer now, so the device keeps its three rows. */
+main.device {
+  grid-template-rows: 132px minmax(0, 1fr) 70px;
+  height: 100%;
+}
+.credits {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 7px 5vw;
+  background: #0c0b0a;
+  border-top: 1px solid #29292c;
+  box-shadow: inset 0 1px var(--void);
+}
+.credits .gh {
+  grid-column: 1;
+  justify-self: start;
+  display: flex;
+  color: var(--chrome);
+}
+.credits .gh:hover {
+  color: var(--chrome-hi);
+}
+.credits .by {
+  grid-column: 2;
+  color: var(--vfd-dim);
+  text-decoration: none;
+  font:
+    600 10px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.credits .by:hover {
+  color: var(--vfd);
+}
+
+/* ===================== Professional polish pass ===================== */
+* {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The unit reads as one machined object — deeper drop, crisper bezel. */
+main.device {
+  box-shadow:
+    inset 0 1px var(--chrome-hi),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.45),
+    inset 0 -1px var(--void),
+    0 34px 90px rgba(0, 0, 0, 0.55);
+}
+
+/* Tuner: warm backlit band and a needle that reads as lit glass. */
+.tuner {
+  background: linear-gradient(#1f1f22, #121214 72%, #0e0e10);
+}
+.scale {
+  background: linear-gradient(180deg, rgba(242, 192, 7, 0.05), transparent 62%);
+}
+.scale > i.major {
+  box-shadow: 0 0 6px rgba(168, 171, 178, 0.35);
+}
+.scale > i b {
+  text-shadow: 0 0 8px rgba(168, 171, 178, 0.22);
+}
+.needle {
+  width: 2px;
+  background: linear-gradient(180deg, #ffd23f, var(--rally) 45%, #cf9d1c);
+  border-radius: 2px;
+  box-shadow:
+    0 0 11px rgba(242, 192, 7, 0.7),
+    0 0 3px rgba(255, 245, 214, 0.5);
+}
+.needle span {
+  top: -8px;
+  left: -6px;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 9px solid var(--rally);
+  filter: drop-shadow(0 0 4px rgba(242, 192, 7, 0.65));
+}
+.station-tick.active {
+  text-shadow: 0 0 8px rgba(242, 192, 7, 0.45);
+}
+
+/* Crowded dial: show every tick mark, but only the label nearest the needle (or the
+   playing station) so 30+ sources don't smear into each other. */
+.station-tick {
+  opacity: 1;
+}
+.station-tick::before {
+  opacity: 0.38;
+}
+.station-tick.near::before,
+.station-tick.active::before {
+  opacity: 1;
+}
+.station-tick b {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.station-tick.near b {
+  opacity: 1;
+  color: var(--rally-dim);
+}
+.station-tick.active b {
+  opacity: 1;
+  color: var(--rally);
+}
+
+/* Terminal: soft top light, calmer reply rhythm. */
+.terminal {
+  background: radial-gradient(130% 100% at 50% 0%, #100e0c, var(--void) 68%);
+}
+.reply-line {
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+.terminal::-webkit-scrollbar {
+  width: 8px;
+}
+.terminal::-webkit-scrollbar-thumb {
+  background: #2a2a2d;
+  border-radius: 4px;
+}
+.terminal::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* HUD: an instrument readout — divider-ruled, amber values that glow. */
+.terminal .hud {
+  gap: 0;
+  align-items: baseline;
+  padding-bottom: 15px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid rgba(168, 171, 178, 0.09);
+}
+.terminal .hud span {
+  padding: 0 16px;
+  border-right: 1px solid rgba(168, 171, 178, 0.13);
+}
+.terminal .hud span:first-child {
+  padding-left: 0;
+}
+.terminal .hud span:last-child {
+  border-right: 0;
+  padding-right: 0;
+}
+.terminal .hud b {
+  color: var(--vfd);
+  text-shadow: 0 0 8px rgba(255, 167, 36, 0.25);
+}
+
+/* Alternate italics between spliced fragments so the borrowed lines read as distinct. */
+.reply-line .fragment:nth-of-type(2n) {
+  font-style: italic;
+}
+
+/* Live spectrum on the right wall, straight off the AnalyserNode — bars dance only when
+   audio actually reaches the output, so it doubles as an at-a-glance signal check. */
+.spectrum {
+  position: absolute;
+  right: 26px;
+  top: 148px;
+  bottom: 82px;
+  width: 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  z-index: 5;
+  pointer-events: none;
+}
+.spectrum i {
+  align-self: flex-end;
+  flex: 1;
+  min-height: 2px;
+  width: 4%;
+  background: linear-gradient(90deg, var(--vfd-dim), var(--rally));
+  border-radius: 1px;
+  box-shadow: 0 0 5px rgba(242, 192, 7, 0.22);
+  transition:
+    width 0.06s linear,
+    opacity 0.06s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spectrum i {
+    transition: none;
+  }
+}
+
+/* Replay and export controls under a finished reply. */
+.reply-actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reply-actions .replay {
+  background: #1b1b1e;
+  border: 1px solid #3a3a3f;
+  color: var(--vfd);
+  font:
+    600 10px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 8px 15px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+.reply-actions .replay:hover {
+  border-color: var(--rally);
+  color: var(--rally);
+  background: #212125;
+}
+.reply-actions .replay:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.reply-actions .export-note {
+  font:
+    500 10px 'JetBrains Mono',
+    monospace;
+  letter-spacing: 0.04em;
+  color: var(--muted, #8a8a90);
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+/* Control bar: focus glow under the command, tactile power key. */
+.control-bar {
+  background: linear-gradient(#1c1c1f, #141416);
+}
+.command::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242, 192, 7, 0.5), transparent);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.command:focus-within::after {
+  opacity: 1;
+}
+.meter i.lit {
+  background: linear-gradient(180deg, #ffd23f, var(--rally));
+}
+.power {
+  border-radius: 50%;
+  transition:
+    color 0.2s ease,
+    transform 0.08s ease;
+}
+.power:not(:disabled):hover {
+  color: var(--rally);
+}
+.power:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+/* Nav + links: quiet, consistent motion. */
+.service-nav button {
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+.service-nav button:hover {
+  color: var(--chrome-hi);
+}
+.service-nav button.active {
+  background: linear-gradient(#26262a, #1a1a1d);
+}
+
+/* Credits: title-case attribution, refined hover. */
+.credits {
+  padding: 9px 5vw;
+  background: linear-gradient(#0e0d0c, #090807);
+}
+.credits .gh {
+  transition:
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+.credits .gh:hover {
+  transform: translateY(-1px);
+}
+.credits .by {
+  text-transform: none;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+  transition: color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command::after,
+  .power,
+  .service-nav button,
+  .credits .gh,
+  .credits .by {
+    transition: none;
+  }
+}
+
+/* ============ Setup & Library — matched to the device finish ============ */
+.setup,
+.library {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 60px clamp(28px, 6vw, 76px) 52px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.setup .eyebrow,
+.library .eyebrow {
+  color: var(--chrome);
+  font:
+    600 10px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.24em;
+}
+.setup h1,
+.library h1 {
+  color: var(--vfd);
+  font:
+    600 40px/1.05 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.01em;
+  margin: 6px 0 14px;
+  text-shadow: 0 0 18px rgba(255, 167, 36, 0.16);
+}
+.setup h2,
+.library h2 {
+  color: var(--chrome);
+  font:
+    600 11px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.16em;
+}
+.setup .lede {
+  color: #8c7c53;
+  max-width: 660px;
+}
+
+/* Instrument panels: machine spec, checks, corpus stats. */
+.machine,
+.stats {
+  border: 1px solid #2b2b2f;
+  background: linear-gradient(#161618, #111113);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.machine div,
+.stats div {
+  border-right: 1px solid #26262a;
+}
+.machine span,
+.stats span {
+  color: var(--chrome);
+  font:
+    600 9px 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.18em;
+}
+.machine b {
+  color: var(--vfd);
+}
+.stats b {
+  color: var(--vfd);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 10px rgba(255, 167, 36, 0.18);
+}
+.checks div {
+  border: 1px solid #2b2b2f;
+  background: #141416;
+  border-radius: 3px;
+  color: var(--vfd);
+}
+.checks small {
+  color: var(--chrome);
+}
+.ok {
+  background: #b3c32a;
+  box-shadow: 0 0 8px #8ea000;
+}
+.bad {
+  background: var(--signal);
+  box-shadow: 0 0 8px rgba(229, 72, 77, 0.5);
+}
+
+/* Model rows, folder picker, review, history. */
+.models,
+.folder {
+  border-top: 1px solid #26262a;
+}
+.models > div {
+  border-bottom: 1px solid #1e1e21;
+}
+.models span {
+  color: var(--chrome);
+}
+.models em {
+  color: #9aab26;
+}
+.path {
+  color: var(--chrome);
+  border: 1px dashed #3a3a3f;
+  border-radius: 3px;
+  padding: 12px 14px;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.path:hover {
+  border-color: var(--chrome);
+  color: var(--vfd);
+}
+.list article {
+  border-bottom: 1px solid #1e1e21;
+  transition: background 0.18s ease;
+}
+.list article:hover {
+  background: #141416;
+}
+.list article > span {
+  color: var(--chrome);
+}
+.review p {
+  color: var(--vfd);
+}
+
+/* Buttons and tabs in the device idiom. */
+.setup button:not(.primary),
+.library button:not(.primary),
+.models button {
+  background: #1b1b1e;
+  border: 1px solid #3a3a3f;
+  color: var(--vfd);
+  border-radius: 3px;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+.setup button:not(.primary):hover,
+.library button:not(.primary):hover,
+.models button:hover {
+  border-color: var(--chrome);
+  background: #212125;
+}
+.primary {
+  background: linear-gradient(#ffd23f, var(--rally));
+  color: #12100a;
+  border: 1px solid #ffdf6a;
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transition:
+    filter 0.18s ease,
+    transform 0.08s ease;
+}
+.primary:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+.primary:not(:disabled):active {
+  transform: translateY(1px);
+}
+.primary:disabled {
+  opacity: 0.3;
+}
+.tabs {
+  border-bottom: 1px solid #2b2b2f;
+}
+.tabs button {
+  color: var(--chrome);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.tabs button:hover {
+  color: var(--chrome-hi);
+}
+.tabs button.active {
+  color: var(--vfd);
+  border-bottom: 2px solid var(--vfd);
+}
+progress {
+  accent-color: var(--rally);
+}
+
+/* Shell is a column: pinned nav, a scrolling route area, and a footer that shows on
+   every page. The radio fills the route area exactly; Setup and Library scroll. */
+.device-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.route-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  position: relative;
+}
+.service-nav {
+  position: fixed;
+}
+.route-view::-webkit-scrollbar {
+  width: 9px;
+}
+.route-view::-webkit-scrollbar-thumb {
+  background: #2a2a2d;
+  border-radius: 4px;
+}
+.route-view::-webkit-scrollbar-track {
+  background: transparent;
+}
+.credits {
+  flex: 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bumble-face .eyes {
+    animation: none;
+  }
+  .bumble-face .bar {
+    transition: none;
+  }
+}
+
+.talk {
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+  padding: 0;
+  filter: grayscale(1);
+  opacity: 0.7;
+  border-radius: 50%;
+}
+.talk:not(:disabled):hover {
+  opacity: 1;
+}
+.talk.recording {
+  filter: none;
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--signal);
+  animation: talk-pulse 1s ease-in-out infinite;
+}
+.talk.transcribing {
+  opacity: 0.4;
+}
+@keyframes talk-pulse {
+  50% {
+    box-shadow: 0 0 0 5px rgba(229, 72, 77, 0.25);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talk.recording {
+    animation: none;
+  }
+}
