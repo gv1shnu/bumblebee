@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   exportSrt: true, filenamePattern: '{date}_{time}_{slug}', historyRetention: 'all', whisperModel: '', chatModel: '', replyMode: 'llm',
   contextLength: 0, keepAlive: 30, persona: true, maxFragments: 6,
   replySpeed: 'balanced', phraseCap: 100, rememberConversation: true,
-  talkShortcut: true
+  talkShortcut: true, cleanDialogue: true
 }
 
 export class CorpusDb {

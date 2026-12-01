@@ -7,7 +7,8 @@ import { join } from 'node:path'
 import { existsSync } from 'node:fs'
 import { CHAT_MODELS, EMBED_MODEL, autoContext, loadCalibration, machine, recommendChat, recommendWhisper } from './models'
 import { calibrateChat, deleteModel, ensureServer, installedModels, pullModel, stopServer } from './ollama'
-import { freeDiskGB, pullWhisper } from './setup'
+import { freeDiskGB, pullVocalModel, pullWhisper } from './setup'
+import { hasVocalModel } from './separate'
 
 // Electron's app.getPath('userData') for this app (named after package.json "name").
 const userData = join(homedir(), 'Library', 'Application Support', 'bumblebee-radio')
@@ -21,6 +22,7 @@ async function main(): Promise<void> {
   loadCalibration(userData) // a reinstall on the same Mac keeps what was measured last time
 
   if (!existsSync(join(userData, 'models', `ggml-${whisper}.bin`))) await pullWhisper(userData, whisper, progress(whisper))
+  if (!hasVocalModel(userData)) await pullVocalModel(userData, progress('dialogue cleanup')).catch(e => log(`dialogue cleanup model skipped: ${e instanceof Error ? e.message : e}`))
   if (!await ensureServer()) throw new Error('could not start the bundled Ollama')
   const have = await installedModels()
   const pick = async (): Promise<string> => recommendChat(ramGB, chip, ctx, { freeDiskGB: await freeDiskGB(homedir()), installed: await installedModels() }).tag

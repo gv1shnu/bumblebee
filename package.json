@@ -22,12 +22,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "ingest": "tsx src/cli/ingest.ts",
-    "eval": "tsx scripts/eval-replies.ts",
+    "eval": "tsx scripts/eval-replies.mts",
     "vendor": "node scripts/vendor.mjs",
     "dist": "npm run vendor && npm run build && electron-builder --mac pkg --arm64"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",
+    "onnxruntime-node": "^1.23.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "sqlite-vec": "^0.1.7-alpha.2",
@@ -55,11 +56,14 @@
     "asarUnpack": [
       "node_modules/better-sqlite3/**/*",
       "node_modules/sqlite-vec/**/*",
-      "node_modules/sqlite-vec-*/**/*"
+      "node_modules/sqlite-vec-*/**/*",
+      "node_modules/onnxruntime-node/**/*"
     ],
     "files": [
       "out/**/*",
       "node_modules/**/*",
+      "!node_modules/onnxruntime-node/bin/napi-v6/{linux,win32}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/x64/**",
       "package.json"
     ],
     "extraResources": [

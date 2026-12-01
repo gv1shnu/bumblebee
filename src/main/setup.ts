@@ -1,7 +1,7 @@
 import { createWriteStream } from 'node:fs'
 import { mkdir, readdir, rename, stat, statfs } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { get } from 'node:https'
 import type { MachineInfo } from '../shared/types'
 import type { ReplySpeed } from './models'
@@ -9,6 +9,7 @@ import { findBinary, run, tool } from './process'
 import { EMBED_MODEL, recommendChat, recommendWhisper } from './models'
 import { ensureServer, installedModels, ollamaBinary } from './ollama'
 import { replyContext } from './reply'
+import { VOCAL_MODEL, hasVocalModel, runtimeAvailable, vocalModelPath } from './separate'
 
 const sysctl = async (key:string): Promise<string> => { const bin=await findBinary('sysctl'); return bin ? (await run(bin,['-n',key])).trim() : '' }
 export async function detect(userData: string, speed: ReplySpeed = 'balanced'): Promise<MachineInfo> {
@@ -20,21 +21,27 @@ export async function detect(userData: string, speed: ReplySpeed = 'balanced'): 
   const recommendedWhisper=recommendWhisper(ramGB)
   const recommendedContext=replyContext()
   const chat=recommendChat(ramGB,chip,recommendedContext,{speed,freeDiskGB:await freeDiskGB(homedir()),installed:ollamaModels})
-  return {chip:chip||process.arch,ramGB,cores:Number(cores)||1,hasFfmpeg:!!ffmpeg,hasWhisper:!!whisper,hasOllama:!!ollama,ollamaModels,whisperModels,recommendedWhisper,recommendedChat:chat.tag,recommendedChatSizeGB:chat.sizeGB,embedModel:EMBED_MODEL,recommendedContext}
+  return {chip:chip||process.arch,ramGB,cores:Number(cores)||1,hasFfmpeg:!!ffmpeg,hasWhisper:!!whisper,hasOllama:!!ollama,ollamaModels,whisperModels,recommendedWhisper,recommendedChat:chat.tag,recommendedChatSizeGB:chat.sizeGB,embedModel:EMBED_MODEL,recommendedContext,vocalModel:{name:VOCAL_MODEL.name,sizeMB:VOCAL_MODEL.sizeMB,installed:hasVocalModel(userData),runtime:await runtimeAvailable()}}
 }
 // Free space on the volume that holds the user's home (where ~/.ollama keeps models). Undefined if unknown.
 export async function freeDiskGB(path: string): Promise<number|undefined> {
   try { const s=await statfs(path); return s.bavail*s.bsize/1073741824 } catch { return undefined }
 }
-export async function pullWhisper(userData:string,model:string,onProgress:(pct:number)=>void): Promise<void> {
-  if(!/^[a-z0-9.-]+$/i.test(model)) throw new Error('Invalid model name')
-  const dir=join(userData,'models'); await mkdir(dir,{recursive:true}); const target=join(dir,`ggml-${model}.bin`); const temp=`${target}.partial`
-  await new Promise<void>((resolve,reject)=>{ const request=(url:string):void=>{ get(url,res=>{ if(res.statusCode && res.statusCode>=300 && res.statusCode<400 && res.headers.location) return request(res.headers.location)
+// Download a file over https (following redirects) to target, via a .partial file.
+export async function download(url:string,target:string,onProgress:(pct:number)=>void): Promise<void> {
+  await mkdir(dirname(target),{recursive:true}); const temp=`${target}.partial`
+  await new Promise<void>((resolve,reject)=>{ const request=(u:string):void=>{ get(u,res=>{ if(res.statusCode && res.statusCode>=300 && res.statusCode<400 && res.headers.location) return request(res.headers.location)
       if(res.statusCode!==200) return reject(new Error(`Download failed: ${res.statusCode}`)); const total=Number(res.headers['content-length'])||0; let received=0; const file=createWriteStream(temp)
       res.on('data',d=>{received+=d.length;if(total)onProgress(Math.round(received/total*100))}); res.pipe(file); file.on('finish',()=>file.close(()=>resolve())); file.on('error',reject)
-    }).on('error',reject)}; request(`https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${model}.bin`) })
+    }).on('error',reject)}; request(url) })
   await rename(temp,target); onProgress(100)
 }
+export async function pullWhisper(userData:string,model:string,onProgress:(pct:number)=>void): Promise<void> {
+  if(!/^[a-z0-9.-]+$/i.test(model)) throw new Error('Invalid model name')
+  await download(`https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${model}.bin`,join(userData,'models',`ggml-${model}.bin`),onProgress)
+}
+// The dialogue-cleanup model (see separate.ts).
+export const pullVocalModel = (userData:string,onProgress:(pct:number)=>void): Promise<void> => download(VOCAL_MODEL.url,vocalModelPath(userData),onProgress)
 export async function ensureFx(userData:string): Promise<void> {
   const ffmpeg=await tool('ffmpeg'); if(!ffmpeg)return; const dir=join(userData,'fx'); await mkdir(dir,{recursive:true})
   const jobs: Array<[string,string[]]> = [

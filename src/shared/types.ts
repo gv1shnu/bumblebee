@@ -9,13 +9,14 @@ export type Segment =
 export interface Utterance { id: string; input: string; reply: string; fragments: ClipId[]; seed: number; model: string; createdAt: string }
 export interface CorpusStats { clipCount: number; phraseCount: number; sourceCount: number; hours: number }
 export interface IngestProgress {
-  jobId: string; stage: 'scan'|'subtitles'|'audio'|'align'|'segment'|'cut'|'embed'|'done'|'error'
+  jobId: string; stage: 'scan'|'subtitles'|'audio'|'separate'|'align'|'segment'|'cut'|'embed'|'done'|'error'
   file: string; fileIndex: number; fileTotal: number; pct: number; message: string
 }
 export interface MachineInfo {
   chip: string; ramGB: number; cores: number; hasFfmpeg: boolean; hasWhisper: boolean; hasOllama: boolean
   ollamaModels: string[]; whisperModels: string[]; recommendedWhisper: string; recommendedChat: string
   recommendedChatSizeGB: number; embedModel: string; recommendedContext: number
+  vocalModel: { name: string; sizeMB: number; installed: boolean; runtime: boolean }
 }
 export interface Settings {
   mediaFolders: string[]; saveTranscripts: boolean; autoSaveAudio: boolean; exportFolder: string
@@ -23,6 +24,6 @@ export interface Settings {
   historyRetention: 'all'|'500'|'100'; whisperModel: string; chatModel: string; replyMode: 'llm'|'local'
   contextLength: number; keepAlive: number; persona: boolean; maxFragments: number
   replySpeed: 'balanced'|'fast'; phraseCap: number; rememberConversation: boolean
-  talkShortcut: boolean
+  talkShortcut: boolean; cleanDialogue: boolean
 }
 export interface ReplyResult { reply: string; fragments: ClipId[]; seed: number; model: string }
