@@ -13,7 +13,10 @@ const sysctl = async (key:string): Promise<string> => { const bin=await findBina
 export async function detect(userData: string): Promise<MachineInfo> {
   const [chip,ram,cores,ffmpeg,whisper,ollama] = await Promise.all([sysctl('machdep.cpu.brand_string'),sysctl('hw.memsize'),sysctl('hw.ncpu'),tool('ffmpeg'),tool('whisper-cli'),ollamaBinary()])
   const ramGB=Math.round(Number(ram)/1073741824)
-  const ollamaModels=ollama&&await ensureServer()?await installedModels():[]
+  let ollamaModels: string[] = []
+  try {
+    if (ollama && await ensureServer()) ollamaModels = await installedModels()
+  } catch { /* Keep setup available when Ollama cannot start. */ }
   const whisperModels:string[]=[]
   for (const dir of [join(homedir(),'.cache/whisper'),join(userData,'models')]) try { for(const f of await readdir(dir)) if(/^ggml-.*\.bin$/.test(f)) whisperModels.push(f.replace(/^ggml-|\.bin$/g,'')) } catch {}
   const recommendedWhisper=recommendWhisper(ramGB)
