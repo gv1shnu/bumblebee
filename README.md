@@ -1,4 +1,4 @@
-# Borrowed Voices
+# Bumblebee
 
 Bumblebee is a local macOS radio that assembles replies from dialogue clips in your own media. It can transcribe a folder of audio or video and export a reply as WAV and SRT.
 
