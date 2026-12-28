@@ -1,5 +1,13 @@
 # Bumblebee
 
+![Electron](https://img.shields.io/badge/electron-38-47848F)
+![TypeScript](https://img.shields.io/badge/typescript-5.9-3178C6)
+![React](https://img.shields.io/badge/react-19-61DAFB)
+![SQLite](https://img.shields.io/badge/sqlite-sqlite--vec-003B57)
+![Speech to text](https://img.shields.io/badge/speech%20to%20text-whisper.cpp-8250DF)
+![Ollama](https://img.shields.io/badge/ollama-local%20LLM-000000)
+![Audio](https://img.shields.io/badge/audio-FFmpeg-007808)
+
 Bumblebee is a local macOS radio that assembles replies from dialogue clips in your own media. It can transcribe a folder of audio or video and export a reply as WAV and SRT.
 
 ![Bumblebee setup screen](docs/setup.png)
